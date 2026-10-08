@@ -33,8 +33,9 @@ def test_recovers_main_effects_and_interaction():
     assert table["M1 x M3"]["estimate"] == pytest.approx(-0.008, abs=0.002)
     assert table["M1 x M2"]["estimate"] == pytest.approx(0.0, abs=0.002)
     assert table["M2"]["p_holm"] < 0.01 and table["M1 x M2"]["p_holm"] > 0.05
-    lo, hi = table["M2"]["ci95"]
-    assert lo < 0.02 < hi
+    for key in ("ci95", "ci95_t"):
+        lo, hi = table["M2"][key]
+        assert lo < 0.02 < hi
 
 
 def test_placebos_are_excluded_from_the_factorial():
@@ -54,6 +55,11 @@ def test_incomplete_seeds_are_skipped_and_too_few_rejected():
     assert list(per_seed_effects(runs, "acc")) == [1]
     with pytest.raises(ValueError):
         factorial_table(runs)
+
+
+def test_t_interval_wider_than_bootstrap_with_few_seeds():
+    c = paired_comparison(synthetic_runs(n_seeds=3, noise=0.01), "M2", "base")
+    assert c["ci95_t"][1] - c["ci95_t"][0] > c["ci95"][1] - c["ci95"][0]
 
 
 def test_holm():

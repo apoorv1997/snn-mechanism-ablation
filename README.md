@@ -52,7 +52,7 @@ src/snnablate/
   metrics.py             accuracy, synaptic operations, activation sparsity, footprint
   train.py               one run -> results/runs/<variant>_s<seed>.json
   grid.py                all variants x seeds, in parallel
-  analyze.py             main effects, interactions, bootstrap CIs, P(improvement)
+  analyze.py             main effects, interactions, bootstrap + t CIs, Holm, P(improvement)
 tests/                   unit tests (synthetic data)
 notes.md                 running log: decisions, results, open questions
 ```

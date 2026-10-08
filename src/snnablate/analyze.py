@@ -4,7 +4,8 @@ Main effect of Mi: mean over runs with Mi on minus mean with Mi off (averaged ov
 Interaction of Mi x Mj: "two together vs. the sum of each", i.e.
     y(Mi+Mj) - y(Mi) - y(Mj) + y(base), averaged over the third mechanism.
 Every estimate is computed per seed (all 8 variants of a seed share data order and initial
-weights), then summarised with a 95% bootstrap interval over seeds and a one-sample t-test,
+weights), then summarised with a 95% bootstrap interval over seeds, a 95% t-interval (the percentile
+bootstrap runs too narrow with only ~5 seeds, so read the wider of the two) and a one-sample t-test,
 Holm-corrected across the 7 effects. P(improvement) is the paired probability that a variant beats
 the baseline (Agarwal et al., 2021).
 """
@@ -63,6 +64,14 @@ def bootstrap_ci(values: np.ndarray, n_boot: int = 10_000, seed: int = 0) -> tup
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
+def t_ci(values: np.ndarray) -> tuple[float, float]:
+    m, se = float(values.mean()), float(stats.sem(values))
+    if se == 0:
+        return m, m
+    lo, hi = stats.t.interval(0.95, len(values) - 1, loc=m, scale=se)
+    return float(lo), float(hi)
+
+
 def holm(pvalues: list[float]) -> list[float]:
     order = np.argsort(pvalues)
     adjusted, running = np.empty(len(pvalues)), 0.0
@@ -81,7 +90,7 @@ def factorial_table(runs: list[dict], metric: str = "acc", split: str = "test") 
         v = np.array([per_seed[s][eff] for s in sorted(per_seed)])
         p = float(stats.ttest_1samp(v, 0.0).pvalue) if v.std() > 0 else (0.0 if v.mean() != 0 else 1.0)
         lo, hi = bootstrap_ci(v)
-        rows.append({"effect": effect_name(eff), "estimate": float(v.mean()), "ci95": (lo, hi), "p": p, "n_seeds": len(v)})
+        rows.append({"effect": effect_name(eff), "estimate": float(v.mean()), "ci95": (lo, hi), "ci95_t": t_ci(v), "p": p, "n_seeds": len(v)})
         pvals.append(p)
     for row, p_adj in zip(rows, holm(pvals)):
         row["p_holm"] = p_adj
@@ -97,8 +106,12 @@ def paired_comparison(runs: list[dict], a: str, b: str, metric: str = "acc", spl
     if not seeds:
         return None
     d = np.array([by[a][s] - by[b][s] for s in seeds])
-    return {"a": a, "b": b, "mean_diff": float(d.mean()), "ci95": bootstrap_ci(d),
+    return {"a": a, "b": b, "mean_diff": float(d.mean()), "ci95": bootstrap_ci(d), "ci95_t": t_ci(d),
             "p_improvement": float(np.mean((d > 0) + 0.5 * (d == 0))), "n_seeds": len(seeds)}
+
+
+def _fmt(ci, scale) -> str:
+    return f"   [{ci[0] * scale:>8.2f}, {ci[1] * scale:>8.2f}]"
 
 
 def main(argv=None):
@@ -110,18 +123,16 @@ def main(argv=None):
     runs = load_runs(args.run_dir)
     scale = 100 if args.metric.startswith("acc") else 1
     print(f"{len(runs)} runs; metric = {args.split} {args.metric}" + (" (points)" if scale == 100 else ""))
-    print(f"\n{'effect':<14}{'estimate':>10}{'95% CI':>22}{'p (Holm)':>11}")
+    print(f"\n{'effect':<14}{'estimate':>10}{'bootstrap 95% CI':>22}{'t 95% CI':>22}{'p (Holm)':>11}")
     for r in factorial_table(runs, args.metric, args.split):
-        lo, hi = (x * scale for x in r["ci95"])
-        print(f"{r['effect']:<14}{r['estimate'] * scale:>10.2f}   [{lo:>8.2f}, {hi:>8.2f}]{r['p_holm']:>11.3f}")
-    print(f"\n{'comparison':<22}{'mean diff':>10}{'95% CI':>22}{'P(a>b)':>9}")
+        print(f"{r['effect']:<14}{r['estimate'] * scale:>10.2f}{_fmt(r['ci95'], scale)}{_fmt(r['ci95_t'], scale)}{r['p_holm']:>11.3f}")
+    print(f"\n{'comparison':<22}{'mean diff':>10}{'bootstrap 95% CI':>22}{'t 95% CI':>22}{'P(a>b)':>9}")
     variants = sorted({r["variant"] for r in runs})
     pairs = [(v, "base") for v in variants if v != "base"] + [("M1", "M1P"), ("M3", "M3P")]
     for a, b in pairs:
         c = paired_comparison(runs, a, b, args.metric, args.split)
         if c:
-            lo, hi = (x * scale for x in c["ci95"])
-            print(f"{a + ' vs ' + b:<22}{c['mean_diff'] * scale:>10.2f}   [{lo:>8.2f}, {hi:>8.2f}]{c['p_improvement']:>9.2f}")
+            print(f"{a + ' vs ' + b:<22}{c['mean_diff'] * scale:>10.2f}{_fmt(c['ci95'], scale)}{_fmt(c['ci95_t'], scale)}{c['p_improvement']:>9.2f}")
 
 
 if __name__ == "__main__":
