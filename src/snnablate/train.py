@@ -55,15 +55,18 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             if gate:
                 gate.update(st["hidden_spikes"], st["n_steps"])
                 gate.apply(before)
+            if cfg.rec_max_gain:
+                model.cap_recurrent_gain(cfg.rec_max_gain)
             losses += loss.item() * len(y)
             hits += (logits.argmax(1) == y).sum().item()
             n += len(y)
         val_acc = evaluate(model, val, device=cfg.device)["acc"]
         history.append({"epoch": epoch, "train_loss": losses / n, "train_acc": hits / n,
                         "val_acc": val_acc, "grad_norm_median": float(np.median(norms)),
-                        "grad_norm_max": max(norms), "seconds": round(time.time() - t0, 2)})
+                        "grad_norm_max": max(norms), "rec_gain": model.recurrent_gain(), "seconds": round(time.time() - t0, 2)})
         log(f"[{cfg.variant} s{cfg.seed}] epoch {epoch:3d}  loss {losses / n:.3f}  "
             f"train {hits / n:.3f}  val {val_acc:.3f}  grad norm {np.median(norms):.2f} / max {max(norms):.1f}  "
+            f"rec gain {model.recurrent_gain():.2f}  "
             f"({time.time() - t0:.1f}s)")
         if val_acc > best[0]:
             best = (val_acc, copy.deepcopy(model.state_dict()), epoch)

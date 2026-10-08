@@ -66,5 +66,20 @@ class SNN(nn.Module):
         }
         return logits, stats
 
+    @torch.no_grad()
+    def cap_recurrent_gain(self, max_gain: float) -> None:
+        """Clamp the recurrent matrix's singular values at max_gain.
+
+        A singular value is how much the matrix can amplify activity along one direction. Clamping
+        only the large ones keeps every other learned direction unchanged.
+        """
+        u, s, vh = torch.linalg.svd(self.fc_rec.weight)
+        if s[0] > max_gain:
+            self.fc_rec.weight.copy_(u @ torch.diag(s.clamp(max=max_gain)) @ vh)
+
+    def recurrent_gain(self) -> float:
+        """Largest singular value of the recurrent matrix."""
+        return torch.linalg.matrix_norm(self.fc_rec.weight.detach(), ord=2).item()
+
     def param_count(self) -> int:
         return sum(p.numel() for p in self.parameters())

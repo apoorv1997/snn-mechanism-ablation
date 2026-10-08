@@ -23,6 +23,7 @@ class Config:
     beta: float = 0.95
     readout: str = "mean"
     rec_init_scale: float = 1.0
+    rec_max_gain: float = 0.0  # cap on the recurrent weights' singular values; 0 = no cap
     # training
     epochs: int = 50
     batch_size: int = 128

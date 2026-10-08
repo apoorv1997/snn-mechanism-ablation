@@ -42,3 +42,20 @@ def test_gradients_flow_through_spikes():
     x = (torch.rand(2, 8, 700) < 0.1).float()
     m(x)[0].sum().backward()
     assert m.fc_in.weight.grad.abs().sum() > 0 and m.fc_rec.weight.grad is not None
+
+
+def test_cap_recurrent_gain_clamps_only_large_singular_values():
+    m = SNN(small())
+    with torch.no_grad():
+        m.fc_rec.weight.copy_(torch.diag(torch.tensor([3.0, 0.2] + [0.1] * 14)))
+    m.cap_recurrent_gain(0.5)
+    s = torch.linalg.svdvals(m.fc_rec.weight)
+    assert torch.allclose(s[:3], torch.tensor([0.5, 0.2, 0.1]), atol=1e-5)
+    assert abs(m.recurrent_gain() - 0.5) < 1e-5
+
+
+def test_cap_recurrent_gain_leaves_small_matrix_alone():
+    m = SNN(small(rec_init_scale=0.01))
+    before = m.fc_rec.weight.clone()
+    m.cap_recurrent_gain(0.5)
+    assert torch.equal(m.fc_rec.weight, before)
