@@ -1,0 +1,100 @@
+"""Run configuration: YAML defaults + a variant string + command-line overrides."""
+from __future__ import annotations
+
+import dataclasses
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+# Variant tokens. "P" marks a placebo control (see mechanisms.py).
+TOKENS = {"M1", "M2", "M3", "M1P", "M3P"}
+
+
+@dataclass
+class Config:
+    # data
+    data_dir: str = "data"
+    dt_ms: float = 10.0
+    max_time_s: float = 1.2
+    val_speakers: list[int] = field(default_factory=lambda: [3, 10])
+    # network
+    hidden: int = 256
+    beta: float = 0.95
+    readout: str = "mean"
+    # training
+    epochs: int = 50
+    batch_size: int = 128
+    lr: float = 1e-3
+    device: str = "cpu"
+    seed: int = 0
+    # mechanisms on/off
+    m1: bool = False
+    m1_placebo: bool = False
+    m2: bool = False
+    m3: bool = False
+    m3_placebo: bool = False
+    # mechanism settings
+    m2_branch_frac: float = 0.5
+    m2_saturation: float = 1.0
+    m3_cluster_size: int = 32
+    m3_tau_steps: float = 100.0
+    m3_direction: int = 1
+    m3_gain: float = 2.0
+
+    @property
+    def n_bins(self) -> int:
+        return int(round(self.max_time_s * 1000 / self.dt_ms))
+
+    @property
+    def variant(self) -> str:
+        """Canonical variant name, e.g. 'base', 'M1+M3', 'M1P'."""
+        parts = []
+        if self.m1:
+            parts.append("M1P" if self.m1_placebo else "M1")
+        if self.m2:
+            parts.append("M2")
+        if self.m3:
+            parts.append("M3P" if self.m3_placebo else "M3")
+        return "+".join(parts) or "base"
+
+
+def parse_variant(spec: str) -> dict:
+    """'M1+M3' -> {'m1': True, 'm3': True}; 'base' -> {}; 'M3P' -> M3 with its placebo."""
+    if spec in ("", "base"):
+        return {}
+    flags = {}
+    for tok in spec.upper().split("+"):
+        if tok not in TOKENS:
+            raise ValueError(f"unknown mechanism {tok!r}; use base or a '+'-joined subset of {sorted(TOKENS)}")
+        mech = tok[:2].lower()
+        flags[mech] = True
+        if tok.endswith("P"):
+            flags[f"{mech}_placebo"] = True
+    return flags
+
+
+def _coerce(value: str, current):
+    if isinstance(current, bool):
+        return value.lower() in ("1", "true", "yes")
+    if isinstance(current, list):
+        return [type(current[0])(v) for v in value.split(",")] if current else value.split(",")
+    return type(current)(value)
+
+
+def load_config(path: str | Path | None = None, variant: str = "base", overrides: list[str] | None = None) -> Config:
+    """Defaults < YAML file < variant flags < key=value overrides."""
+    cfg = Config()
+    if path:
+        values = yaml.safe_load(Path(path).read_text()) or {}
+        unknown = set(values) - {f.name for f in dataclasses.fields(Config)}
+        if unknown:
+            raise ValueError(f"unknown config keys in {path}: {sorted(unknown)}")
+        cfg = dataclasses.replace(cfg, **values)
+    cfg = dataclasses.replace(cfg, **parse_variant(variant))
+    for item in overrides or []:
+        key, _, value = item.partition("=")
+        if not hasattr(cfg, key):
+            raise ValueError(f"unknown override {key!r}")
+        cfg = dataclasses.replace(cfg, **{key: _coerce(value, getattr(cfg, key))})
+    return cfg

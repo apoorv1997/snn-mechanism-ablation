@@ -1,0 +1,28 @@
+# Default settings shared by every variant. Mechanisms are switched on per run with --variant.
+
+# data
+data_dir: data
+dt_ms: 10.0          # time bin
+max_time_s: 1.2      # SHD recordings end by 1.19 s (99% by 1.09 s)
+val_speakers: [3, 10]  # held out from training; SHD's test set is 81% unseen speakers
+
+# network (baseline: one recurrent LIF layer + leaky readout)
+hidden: 256
+beta: 0.95           # membrane decay per time step
+readout: mean        # mean | max over time of the readout membrane
+
+# training (identical for every variant)
+epochs: 50
+batch_size: 128
+lr: 0.001
+device: cpu
+
+# M2 dendrites: each synapse is assigned to one of two branches; one branch saturates
+m2_branch_frac: 0.5  # fraction of input synapses on the saturating branch
+m2_saturation: 1.0   # branch output = s * tanh(current / s)
+
+# M3 astrocyte gate: one slow scalar per neuron cluster, applied after the optimizer step
+m3_cluster_size: 32
+m3_tau_steps: 100    # timescale of the slow activity average, in training steps
+m3_direction: 1      # +1: busier clusters learn faster; -1: busier clusters learn slower
+m3_gain: 2.0         # steepness of the gate's sigmoid

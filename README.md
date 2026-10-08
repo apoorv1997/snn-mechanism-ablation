@@ -1,0 +1,58 @@
+# snn-mechanism-ablation
+
+**Idea 1 (Team 1, Brain-Inspired Computing):** do three brain-inspired mechanisms help a spiking neural network
+when combined, or do they overlap and interfere?
+
+| Mechanism | What it changes | How it is built |
+|---|---|---|
+| **M1** neuromodulation | which samples drive learning | each sample's loss is weighted by its surprise, `|reward − confidence|` |
+| **M2** dendrites | how a neuron combines inputs | two branches per neuron, one saturating; same weight count as the baseline |
+| **M3** astrocyte gate | how fast each neuron cluster learns | slow, activity-based gate per cluster, applied after Adam's step |
+
+All 2³ = 8 combinations are trained the same way (surrogate-gradient BPTT with Adam) on the
+Spiking Heidelberg Digits (SHD), 5 paired seeds each, and compared on accuracy and energy
+(effective synaptic operations). A factorial analysis gives each mechanism's main effect and each
+interaction, with bootstrap confidence intervals.
+
+## Setup
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest                      # unit tests use synthetic data; no download needed
+```
+
+SHD downloads automatically into `data/` on first use (~350 MB).
+
+## Run
+
+```bash
+# one run: a variant and a seed
+python -m snnablate.train --variant M1+M3 --seed 1
+
+# the full grid: 8 variants (+ placebos) x seeds
+python -m snnablate.grid --seeds 1 2 3 4 5 --placebos --workers 4
+
+# factorial analysis of everything in results/runs
+python -m snnablate.analyze results/runs
+```
+
+Variants: `base`, any `+`-joined subset of `M1 M2 M3`, and the placebo controls `M1P`
+(shuffled surprise weights) and `M3P` (a gate driven by noise instead of activity).
+
+## Layout
+
+```
+configs/base.yaml        shared settings (one place to change a hyperparameter for every variant)
+src/snnablate/
+  config.py              Config dataclass, variant parsing, overrides
+  data.py                SHD download, binning, speaker-held-out validation split
+  model.py               recurrent LIF network; M2 dendritic branches
+  mechanisms.py          M1 surprise weighting, M3 astrocyte gate, and their placebos
+  metrics.py             accuracy, synaptic operations, activation sparsity, footprint
+  train.py               one run -> results/runs/<variant>_s<seed>.json
+  grid.py                all variants x seeds, in parallel
+  analyze.py             main effects, interactions, bootstrap CIs, P(improvement)
+tests/                   unit tests (synthetic data)
+notes.md                 running log: decisions, results, open questions
+```
