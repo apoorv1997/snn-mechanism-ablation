@@ -25,6 +25,8 @@ class SNN(nn.Module):
         self.fc_in = nn.Linear(n_in, h)
         self.fc_rec = nn.Linear(h, h, bias=False)
         self.fc_out = nn.Linear(h, n_out)
+        with torch.no_grad():
+            self.fc_rec.weight.mul_(cfg.rec_init_scale)  # strong recurrent init drives runaway activity
         self.lif = snn.Leaky(beta=cfg.beta, spike_grad=surrogate.atan())
         self.beta, self.readout = cfg.beta, cfg.readout
         self.m2, self.sat = cfg.m2, cfg.m2_saturation

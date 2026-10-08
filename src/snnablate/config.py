@@ -22,6 +22,7 @@ class Config:
     hidden: int = 256
     beta: float = 0.95
     readout: str = "mean"
+    rec_init_scale: float = 1.0
     # training
     epochs: int = 50
     batch_size: int = 128

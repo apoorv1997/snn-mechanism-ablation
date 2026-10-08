@@ -1,0 +1,98 @@
+"""Train one (variant, seed) and write results/runs/<variant>_s<seed>.json.
+
+Model selection uses the validation speakers only; the test set is evaluated once, at the end,
+with the best-on-validation weights.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import dataclasses
+import functools
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from .config import load_config
+from .data import batches, make_splits
+from .mechanisms import AstroGate, surprise_weights
+from .metrics import evaluate, footprint_bytes
+from .model import SNN
+
+
+def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
+    torch.manual_seed(cfg.seed)
+    rng = np.random.default_rng(cfg.seed)                      # data order: part of the paired seed
+    placebo_gen = torch.Generator().manual_seed(cfg.seed + 10_000)
+    train, val, test = make_splits(cfg)
+    model = SNN(cfg).to(cfg.device)
+    opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    gate = AstroGate(cfg, model, placebo_gen) if cfg.m3 else None
+
+    history, best = [], (-1.0, None, -1)
+    for epoch in range(1, cfg.epochs + 1):
+        t0, losses, hits, n = time.time(), 0.0, 0, 0
+        for x, y in batches(train, cfg.batch_size, rng):
+            x, y = x.to(cfg.device), y.to(cfg.device)
+            logits, st = model(x)
+            per_sample = F.cross_entropy(logits, y, reduction="none")
+            if cfg.m1:
+                per_sample = per_sample * surprise_weights(logits, y, cfg.m1_placebo, placebo_gen)
+            loss = per_sample.mean()
+            opt.zero_grad()
+            loss.backward()
+            before = gate.snapshot() if gate else None
+            opt.step()
+            if gate:
+                gate.update(st["hidden_spikes"], st["n_steps"])
+                gate.apply(before)
+            losses += loss.item() * len(y)
+            hits += (logits.argmax(1) == y).sum().item()
+            n += len(y)
+        val_acc = evaluate(model, val, device=cfg.device)["acc"]
+        history.append({"epoch": epoch, "train_loss": losses / n, "train_acc": hits / n,
+                        "val_acc": val_acc, "seconds": round(time.time() - t0, 2)})
+        log(f"[{cfg.variant} s{cfg.seed}] epoch {epoch:3d}  loss {losses / n:.3f}  "
+            f"train {hits / n:.3f}  val {val_acc:.3f}  ({time.time() - t0:.1f}s)")
+        if val_acc > best[0]:
+            best = (val_acc, copy.deepcopy(model.state_dict()), epoch)
+
+    model.load_state_dict(best[1])
+    seen = sorted(set(train.speakers.tolist()))
+    result = {
+        "variant": cfg.variant, "seed": cfg.seed,
+        "m1": cfg.m1, "m2": cfg.m2, "m3": cfg.m3, "m1_placebo": cfg.m1_placebo, "m3_placebo": cfg.m3_placebo,
+        "best_epoch": best[2], "val": evaluate(model, val, device=cfg.device),
+        "test": evaluate(model, test, device=cfg.device, seen_speakers=seen),
+        "param_count": model.param_count(), "footprint_bytes": footprint_bytes(model),
+        "history": history, "config": dataclasses.asdict(cfg),
+    }
+    if out_dir is not None:
+        out = Path(out_dir) / f"{cfg.variant}_s{cfg.seed}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, indent=1))
+        log(f"wrote {out}")
+    return result
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", default="configs/base.yaml")
+    ap.add_argument("--variant", default="base", help="base, M1, M2, M3, M1+M3, ..., M1P, M3P")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--out", default="results/runs")
+    ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override config values")
+    ap.add_argument("--threads", type=int, default=0, help="torch CPU threads (0 = default)")
+    args = ap.parse_args(argv)
+    if args.threads:
+        torch.set_num_threads(args.threads)
+    cfg = load_config(args.config, args.variant, [f"seed={args.seed}", *args.set])
+    run(cfg, args.out, log=functools.partial(print, flush=True))  # flush: grid.py tails these logs
+
+
+if __name__ == "__main__":
+    main()
