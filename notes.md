@@ -20,3 +20,41 @@ Open questions:
 - Does the pilot's ~77% (feed-forward) hold for the recurrent baseline?
 - M3 gate normalisation: gates are rescaled to mean 1 so M3 changes WHICH clusters learn, not the
   overall step size (the pilot's raw sigmoid gate averaged ~0.5 and silently lowered the LR).
+
+## 2026-10-08: recurrent baseline would not train — gradient explosion through the recurrent weights
+
+Symptom: base run (1 recurrent layer, lr 1e-3) at 36% val / 44% test after 15 epochs; loss jumped
+above chance (4.8 at epoch 7) and val collapsed 32% -> 9%. The pilot's 2-layer feed-forward net
+reaches 58% val in 2 epochs on the same data pipeline, so the data is fine.
+
+Mechanism: Adam grows the recurrent matrix fast (spectral norm 0 -> 0.54 in 10 batches at lr 1e-3).
+With beta = 0.95 the membrane already passes gradient back almost undamped, so a small recurrent
+gain pushes the per-step backward gain above 1, and 120 steps compound it. Gradient norms: median
+~100, single batches 1e5 to 1e11. Each spike inflates Adam's second-moment estimate, which then
+shrinks every later step -> slow learning between the spikes.
+
+Ruled out (seed 1, killed by):
+- data pipeline: pilot 2-layer FF net on this pipeline = 35% / 58% val after 1 / 2 epochs (pilot had 40 / 56)
+- runaway activity at init: firing at init is 2% per step, ~55% silent neurons, the same at
+  recurrent scale 1.0, 0.1, 0 and in the pilot's first layer
+- lr 3e-3: worse and noisier (25% val at epoch 15)
+- grad-norm clipping at 1.0: worse (pre-clip norms reached 1e9). Adam is scale-invariant, so
+  clipping only kept steps at full size and pushed the recurrence further into the unstable regime.
+- recurrent lr = 0.1 x lr: stable for 1 epoch, exploded in epoch 2 (max 1.8e4, then 1e11)
+
+Fix: recurrent weights learn at lr x 0.01 (rec_lr_scale), start at 0.1 x default init (rec_init_scale).
+First 40 batches, max fc_in gradient: learned at 1e-3 = 32,850; frozen = 34; learned at 1e-4 = 35.
+
+10 epochs, seed 1, rec_init_scale 0.1:
+| recurrent lr | best val | test | test seen / unseen speakers | max grad norm |
+|---|---|---|---|---|
+| 0.01 x lr | 62.3% | 65.7% | 82.9% / 62.6% | 37 |
+| frozen (0) | 61.7% | 68.4% | 86.4% / 65.1% | 37 |
+
+Open questions:
+- At 0.01 x the recurrence learns no better than a frozen random one (one seed). Is "recurrent
+  baseline" meaningful if recurrence does not learn? Options: keep 0.01 (stable, as proposed);
+  constrain the recurrent spectral norm and allow a larger rate; or lower beta for more headroom.
+  Affects M3, which gates the recurrent weights' updates too.
+- Train 89% vs val 60% at epoch 10: large speaker gap. Target 71% test may need regularisation
+  (dropout, weight decay) or more epochs; the 50-epoch default is untested.

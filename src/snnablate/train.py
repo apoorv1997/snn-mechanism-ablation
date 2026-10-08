@@ -30,12 +30,16 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
     placebo_gen = torch.Generator().manual_seed(cfg.seed + 10_000)
     train, val, test = make_splits(cfg)
     model = SNN(cfg).to(cfg.device)
-    opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    # recurrent weights get their own (smaller) learning rate: at the shared rate they grow fast
+    # enough to make gradients explode through the 120 time steps
+    others = [p for name, p in model.named_parameters() if name != "fc_rec.weight"]
+    opt = torch.optim.Adam([{"params": others},
+                            {"params": [model.fc_rec.weight], "lr": cfg.lr * cfg.rec_lr_scale}], lr=cfg.lr)
     gate = AstroGate(cfg, model, placebo_gen) if cfg.m3 else None
 
     history, best = [], (-1.0, None, -1)
     for epoch in range(1, cfg.epochs + 1):
-        t0, losses, hits, n = time.time(), 0.0, 0, 0
+        t0, losses, hits, n, norms = time.time(), 0.0, 0, 0, []
         for x, y in batches(train, cfg.batch_size, rng):
             x, y = x.to(cfg.device), y.to(cfg.device)
             logits, st = model(x)
@@ -45,6 +49,7 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             loss = per_sample.mean()
             opt.zero_grad()
             loss.backward()
+            norms.append(torch.nn.utils.get_total_norm([p.grad for p in model.parameters() if p.grad is not None]).item())
             before = gate.snapshot() if gate else None
             opt.step()
             if gate:
@@ -55,9 +60,11 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             n += len(y)
         val_acc = evaluate(model, val, device=cfg.device)["acc"]
         history.append({"epoch": epoch, "train_loss": losses / n, "train_acc": hits / n,
-                        "val_acc": val_acc, "seconds": round(time.time() - t0, 2)})
+                        "val_acc": val_acc, "grad_norm_median": float(np.median(norms)),
+                        "grad_norm_max": max(norms), "seconds": round(time.time() - t0, 2)})
         log(f"[{cfg.variant} s{cfg.seed}] epoch {epoch:3d}  loss {losses / n:.3f}  "
-            f"train {hits / n:.3f}  val {val_acc:.3f}  ({time.time() - t0:.1f}s)")
+            f"train {hits / n:.3f}  val {val_acc:.3f}  grad norm {np.median(norms):.2f} / max {max(norms):.1f}  "
+            f"({time.time() - t0:.1f}s)")
         if val_acc > best[0]:
             best = (val_acc, copy.deepcopy(model.state_dict()), epoch)
 

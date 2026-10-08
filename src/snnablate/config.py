@@ -27,6 +27,7 @@ class Config:
     epochs: int = 50
     batch_size: int = 128
     lr: float = 1e-3
+    rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
     device: str = "cpu"
     seed: int = 0
     # mechanisms on/off
