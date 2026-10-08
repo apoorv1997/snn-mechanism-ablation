@@ -11,12 +11,13 @@ hidden: 256
 beta: 0.95           # membrane decay per time step
 readout: mean        # mean | max over time of the readout membrane
 rec_init_scale: 0.1  # recurrent weights start at 0.1x PyTorch's default
+rec_max_gain: 0.25   # cap on the recurrent weights' gain; with no cap (or 0.5) gradients explode
 
 # training (identical for every variant)
 epochs: 50
 batch_size: 128
 lr: 0.001
-rec_lr_scale: 0.01   # recurrent weights learn at lr * 0.01; at lr * 0.1 or more, gradients explode
+rec_lr_scale: 1.0    # recurrent weights learn at lr * rec_lr_scale
 device: cpu
 
 # M2 dendrites: each synapse is assigned to one of two branches; one branch saturates

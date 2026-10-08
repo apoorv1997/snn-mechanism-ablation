@@ -30,8 +30,7 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
     placebo_gen = torch.Generator().manual_seed(cfg.seed + 10_000)
     train, val, test = make_splits(cfg)
     model = SNN(cfg).to(cfg.device)
-    # recurrent weights get their own (smaller) learning rate: at the shared rate they grow fast
-    # enough to make gradients explode through the 120 time steps
+    # the recurrent weights can learn at their own rate (lr * rec_lr_scale)
     others = [p for name, p in model.named_parameters() if name != "fc_rec.weight"]
     opt = torch.optim.Adam([{"params": others},
                             {"params": [model.fc_rec.weight], "lr": cfg.lr * cfg.rec_lr_scale}], lr=cfg.lr)

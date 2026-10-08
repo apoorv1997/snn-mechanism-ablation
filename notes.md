@@ -58,3 +58,26 @@ Open questions:
   Affects M3, which gates the recurrent weights' updates too.
 - Train 89% vs val 60% at epoch 10: large speaker gap. Target 71% test may need regularisation
   (dropout, weight decay) or more epochs; the 50-epoch default is untested.
+
+## 2026-10-08: cap on the recurrent gain replaces the slow recurrent learning rate
+
+At 0.01 x lr the recurrence learned nothing measurable (equal to frozen), so the 0.01 fix kept
+training stable by switching recurrent learning off. New option: rec_max_gain clamps the recurrent
+matrix's singular values after each update, so it can learn at the full rate without exploding.
+
+10 epochs, rec_init_scale 0.1, full recurrent lr unless noted:
+| recurrence | seeds | mean best val | mean test | max grad norm |
+|---|---|---|---|---|
+| frozen | 1, 2, 3 | 61.4% | 68.8% (68.4 / 71.1 / 67.0) | 41 |
+| cap 0.25 | 1, 2, 3 | 64.3% | 69.6% (71.0 / 68.7 / 69.0) | 295 |
+| cap 0.5 | 1 | 55.5% | 57.9% | ~4,200 (val collapsed 48% -> 27% at epoch 6) |
+| 0.01 x lr | 1 | 62.3% | 65.7% | 37 |
+
+Cap 0.25 minus frozen, per seed: +2.7, -2.4, +2.0 test points -> no reliable difference.
+Default is now cap 0.25 at full rate: it keeps the proposed design (recurrence learns), uses twice
+the frozen gain (0.25 vs 0.12, pinned at the cap), and gives M3 a learned recurrent matrix to gate.
+
+Open questions:
+- 50-epoch default untested. Val plateaus ~60-65% from epoch 7 while train reaches 86-89%; best-val
+  checkpointing guards against overfitting, but 20 epochs may give the same result in 40% of the time.
+- The cap binds the whole run (gain stays at 0.25); worth one check at 0.35.
