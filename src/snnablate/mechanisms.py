@@ -36,7 +36,7 @@ class AstroGate:
     state_c <- state_c + (drive_c - state_c) / tau, with drive_c the cluster's firing rate (placebo:
     uniform noise, same speed). gate_c = sigmoid(direction * gain * zscore(state)), rescaled to mean 1.
     It is applied AFTER the optimizer step (w <- w_old + gate * (w_new - w_old)): applied to the
-    gradient instead, Adam's per-weight normalisation erases a slow gate (pilot, Oct 4).
+    gradient instead, Adam's per-weight normalisation erases a slow gate (see notes.md).
     """
 
     def __init__(self, cfg, model, generator: torch.Generator | None = None):
