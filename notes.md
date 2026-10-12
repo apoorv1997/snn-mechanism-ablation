@@ -496,7 +496,7 @@ but not significant after correction with 3 seeds.
 Test accuracy is unusable in this check: base seed 102 picked its epoch-4 checkpoint (val 64.1) and
 scored 59.3% on test (unseen speakers 57.3%), so every M3 setting looks about +3 on test.
 
-### A10.7 Activity test: is M1's role with M2 just lowering activity? (pre-registered, RUNNING)
+### A10.7 Activity test: is M1's role with M2 just lowering activity? (pre-registered) -> NO
 
 Control SR = loss + strength x mean hidden firing probability (no sample reweighting). Strength 0.7,
 calibrated on tuning seeds 101-102 (50 epochs) so M2+SR's validation activity matches M1+M2's:
@@ -509,7 +509,43 @@ calibrated on tuning seeds 101-102 (50 epochs) so M2+SR's validation activity ma
 Pre-sweep (5 epochs, seed 101): val hidden spikes M2 5920, M1+M2 4071, SR 0.3 / 1 / 3 / 10 -> 5589 /
 4204 / 3464 / 1651. The penalty did not hurt early validation accuracy.
 
-Pre-registration: see Part B, 2026-10-12 "pre-registration, activity test". Results: to be added.
+Pre-registration: Part B, 2026-10-12 "pre-registration, activity test" (pushed as b2f3a21 before any
+run). All 36 runs finished (none rerun), 50 epochs, configs identical to configs/base.yaml.
+
+| arm (seeds 23-34) | test (best-val ckpt) | test (final epoch) | unseen spk | hidden spikes (test) | ops | best val |
+|---|---|---|---|---|---|---|
+| M2 | 73.59 ± 2.01 | 75.76 | 70.78 | 5977 | 3.31M | 73.1 |
+| M2+SR | 73.48 ± 1.88 | 76.74 | 70.33 | 5018 | 3.05M | 73.1 |
+| M1+M2 | 75.48 ± 2.78 | 76.28 | 72.74 | 4726 | 2.97M | 73.1 |
+
+Manipulation check: M2+SR activity 5018 vs M1+M2 4726 (+6.2%, within +-15%) and below M2 -> PASS.
+
+| pre-registered test | difference | t(11) | p | Holm p | t95 | seeds won |
+|---|---|---|---|---|---|---|
+| P1: M2+SR - M2 | -0.11 | -0.13 | 0.899 | 0.899 | [-1.97, +1.75] | 6/12 |
+| P2: M1+M2 - M2+SR | +2.00 | 2.25 | 0.046 | 0.092 | [+0.04, +3.96] | 10/12 |
+Per seed P1: +2.12 -2.25 -2.74 +2.03 +3.53 -6.14 -0.27 +0.53 -2.52 -0.71 +1.28 +3.80
+Per seed P2: +0.57 -4.20 +3.22 +4.86 -3.36 +3.14 +5.79 +3.40 +4.37 +1.28 +1.59 +3.31
+
+**Pre-registered reading: P1 n.s. -> lowering M2's activity alone does not help; the exploratory
+correlation (A14) was not causal. M1's contribution is not explained by activity.** P2 points the same
+way as before (+2.0, 10/12) but is not significant after the planned Holm correction.
+
+Secondary (descriptive):
+| comparison | final-epoch test | unseen spk | ops |
+|---|---|---|---|
+| M2+SR - M2 | +0.99 (t95 [-0.35, +2.32]) | -0.45 | -0.26M (p < 0.001) |
+| M1+M2 - M2+SR | -0.47 ([-2.50, +1.56]) | +2.41 ([+0.45, +4.36], p 0.020) | -0.08M |
+| M1+M2 - M2 | +0.52 ([-1.16, +2.20]) | +1.96 ([-0.63, +4.54]) | -0.35M (p < 0.001) |
+M1+M2 - M2 on the primary metric: +1.89 (t95 [-0.62, +4.40], p 0.126, 10/12).
+
+**Unexpected: final-epoch weights score higher on test than the best-validation checkpoint for every
+arm (M2 +2.2, M2+SR +3.3, M1+M2 +0.8 points), and with final-epoch weights the three arms are within
+about 1 point of each other.** Validation (2 speakers) plateaus by epoch ~20 and picks noisy peaks
+(mean best epoch about 28-30), while test keeps improving with training. So checkpoint choice may
+explain part of M1+M2's advantage. Sensitivity check started: confirmation 2 (base, M1+M2, seeds
+11-22) re-run with the current code, which reproduces training exactly (verified bit-identical,
+2026-10-12) and also records final-epoch test accuracy -> results/confirm2_rerun.
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -575,11 +611,11 @@ Pre-registration: see Part B, 2026-10-12 "pre-registration, activity test". Resu
 - Report framing: M1+M2 > base is the one confirmed effect (+3 points, about +5% ops). The
   surprise-specific share (vs M1P+M2) is not confirmed; M1's ops saving is not surprise-specific.
 - The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) if the team wants it settled.
-- Why does M1 help only together with M2? Exploratory analysis (Part B, 2026-10-12) supports an
-  activity hypothesis: M2 adds hidden activity (+41% spikes) that limits generalisation; M1 brings it
-  down. Within the M2 variants, fewer spikes go with higher test accuracy (within-seed r = -0.58,
-  p 0.001, 30 runs); without M2 there is no such link (r = +0.22, p 0.44). Proposed causal test: M2 +
-  a spike-count penalty matched to M1+M2's activity, vs M2 and M1+M2, on fresh seeds.
+- Why does M1 help only together with M2? The activity explanation was tested and rejected (A10.7):
+  matching M2's activity to M1+M2's with a spike penalty gave no gain (-0.1 points).
+- Is the M1+M2 advantage partly a checkpoint-choice effect? Final-epoch weights beat the best-val
+  checkpoint on test and shrink the M2-family differences (A10.7). Sensitivity check on the
+  confirmation-2 seeds running (results/confirm2_rerun).
 - A larger or better validation set (more speakers, or rotating held-out speakers) to cut checkpoint
   noise.
 - Regularisation for the speaker gap (would apply to every variant).
@@ -952,3 +988,15 @@ otherwise report that the matching failed (results still reported).
 Secondary (descriptive): test accuracy of the final-epoch weights (test_last), unseen-speaker
 accuracy, synaptic ops, and M1+M2 vs M2.
 Failed runs are rerun with the same seed; no run is dropped. Seeds 1-22 are not pooled into these tests.
+
+## 2026-10-12: activity test result -> activity explanation rejected; checkpoint-choice question raised
+
+36/36 runs ok (seeds 23-34; M2, M2+SR strength 0.7, M1+M2). Manipulation check passed (M2+SR activity
++6.2% vs M1+M2, below M2). P1 M2+SR - M2 = -0.11 (p 0.90): lowering activity alone does not help.
+P2 M1+M2 - M2+SR = +2.00 (p 0.046, Holm 0.092, 10/12): not significant after correction.
+New: test accuracy of the final-epoch weights is higher than at the best-val checkpoint for all arms
+(M2 75.8 vs 73.6; M2+SR 76.7 vs 73.5; M1+M2 76.3 vs 75.5) and differences between arms shrink
+(M1+M2 - M2: +1.9 at best-val, +0.5 at final epoch). Started re-running confirmation 2 (base, M1+M2,
+seeds 11-22) with the current code to get final-epoch test accuracy for the confirmed comparison;
+training is bit-identical, so the best-val numbers must reproduce exactly (also a determinism check).
+This is a sensitivity analysis decided after seeing these results, not a pre-registered test.
