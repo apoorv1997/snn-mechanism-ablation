@@ -81,3 +81,47 @@ Open questions:
 - 50-epoch default untested. Val plateaus ~60-65% from epoch 7 while train reaches 86-89%; best-val
   checkpointing guards against overfitting, but 20 epochs may give the same result in 40% of the time.
 - The cap binds the whole run (gain stays at 0.25); worth one check at 0.35.
+
+## 2026-10-11: cap 0.35 ruled out; 50 epochs kept
+
+Cap 0.35 (10 epochs, seeds 1-3): test 64.4 / 60.4 / 58.4 (mean 61.1) vs cap 0.25 mean 69.6; every
+seed lower, gradient spikes back (max 4,281). Cap stays at 0.25.
+
+50-epoch baseline (defaults, seed 1): best val 66.5% at epoch 49, test 72.0% (seen speakers 94.2%,
+unseen 68.0%), train 99.8%. Mean val per 10-epoch block: 55.8, 61.4, 63.1, 62.8, 63.6 -> about 2
+points gained after epoch 20. Single-epoch val is noisy (66.5% at 49, 58.6% at 50).
+Run time alone with 2 threads: 201 s for 50 epochs -> the full 50-run grid is ~2 h on this laptop.
+Kept epochs = 50: cheap, and it clears the 71% target.
+
+Reproducibility: the same seed at a different CPU thread count gives different numbers (epoch-1 val
+38.7% at 3 threads vs 41.3% at 2). Paired comparisons must use one thread count; grid.py already
+gives every run the same count.
+
+Open: the speaker gap (94% seen vs 68% unseen) is the main limit on accuracy. Regularisation would
+apply to every variant equally, so it is optional for the ablation itself.
+
+## 2026-10-11: mechanism smoke runs (10 epochs, seed 1, 2 threads, one seed: not effects)
+
+| variant | best val | test | eff. synaptic ops | max grad |
+|---|---|---|---|---|
+| base | 60.8% | 66.3% | 2.61M | 113 |
+| M1 | 64.1% | 68.8% | 2.52M | 133 |
+| M1P | 59.1% | 66.5% | 2.51M | 121 |
+| M2 | 68.3% | 71.6% | 2.94M | 259 |
+| M3 (direction +1) | 57.2% | 61.8% | 2.43M | 124 |
+| M3 (direction -1) | 61.1% | 67.8% | 2.70M | - |
+| M3P | 61.5% | 64.9% | 2.45M | 151 |
+All variants train stably. M2 is ~25% slower per epoch (9.6 vs 7.6 s with 6 runs in parallel).
+
+M3 with direction +1 freezes the quietest clusters for the whole run. Gate trace over 3 epochs: clusters
+3 and 5 (64 of 256 neurons) stayed at 0.09-0.15x learning rate, and the lowest-gated cluster never
+changed (0 switches in 156 steps). Slow learning keeps them quiet: rich-get-richer.
+The placebo is not matched on this: its noise-driven ranking rotates (lowest cluster switched 31 times),
+so no cluster stays frozen. M3 vs M3P would partly measure "persistent vs rotating freezing".
+
+Open (decide before the full grid):
+- M3 direction: +1 hurt in this run, -1 did not. The proposal promises equal tuning budgets, so
+  direction (and gain) should be picked on validation like every other mechanism setting.
+- M3 placebo: a fixed random cluster ranking (drawn once per seed) would match the real gate's
+  persistence and spread while ignoring activity.
+- Tuning budget per mechanism (e.g. N settings x 1 seed x 10 epochs on validation) not yet fixed.
