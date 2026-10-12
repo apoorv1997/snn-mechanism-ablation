@@ -35,9 +35,11 @@ pre-registered, seeds 11-22). 99 evaluation runs in total (plus 16 tuning runs).
    10 seeds +1.3 (t95 [-0.8, +3.4]). M2 has the largest main effect of the three in point estimate,
    but it is not significant and far below +5. Our M2 is a saturating branch, not Zheng's dendritic
    time constants, so the comparison is loose.
-2. **H2 cannot be tested as framed.** M3 has no measurable effect on any metric (main effect +0.05
-   points, ops -0.00M; M3 equals its placebo), so there is nothing for M1 to overlap with.
-   M1 x M3 interaction +0.2 (t95 [-2.4, +2.8]).
+2. **H2 cannot be tested as framed.** M3 has no measurable effect on any metric at its tuned setting
+   (main effect +0.05 points, ops -0.00M; M3 equals its placebo), so there is nothing for M1 to
+   overlap with. M1 x M3 interaction +0.2 (t95 [-2.4, +2.8]). The M3 check (A10.6) shows M3 is not
+   inert: stronger gates make validation worse step by step (gain 8: -2.3 points, 3/3 seeds), but no
+   setting helps. So the null is "does not help on SHD", not "too weak to do anything".
 3. **Unplanned, then confirmed: M1+M2 together beat base.** Discovered in the grid (+4.6 points, all
    5 seeds, Holm p 0.059). Confirmation 1 (seeds 6-10): +2.5, 4/5, Holm p 0.29, not significant.
    **Confirmation 2 (pre-registered, seeds 11-22): +3.05 points, t(11) = 2.62, p = 0.024, t95
@@ -453,6 +455,28 @@ Descriptive pools, M1+M2 - base:
 | 1-22 (all, 22; includes discovery) | +3.28 ([+1.76, +4.80], 19/22) | +3.80 ([+2.33, +5.27]) | +0.11M ([+0.04, +0.19]), +4.1% |
 Base test accuracy over seeds 1-22: 71.8 ± 1.7 (range 67.3-74.0).
 
+### A10.6 M3 check: does a stronger gate change anything? (2026-10-12)
+
+`python -m snnablate.tune --tune configs/m3check.yaml --out results/m3check --workers 4`: base and M3
+at 4 settings, tuning seeds 101-103 (not evaluation seeds), 10 epochs. Primary score = mean val over
+the last 5 epochs (as in tuning). Gate spread = smallest and largest cluster gate at epoch 10, i.e.
+each cluster's learning rate relative to base (new per-epoch log fields gate_min / gate_max).
+
+| setting | val (last 5) | vs base (per seed) | p | slowest .. fastest cluster | hidden spikes |
+|---|---|---|---|---|---|
+| base | 60.3 | | | | 3136 |
+| M3 gain 1.0 (tuned) | 60.7 | +0.4 (+2.6, +2.2, -3.6) | 0.86 | 0.48x .. 1.84x | 3722 |
+| M3 gain 4 | 59.4 | -0.9 (-3.4, +3.5, -2.7) | 0.73 | 0.035x .. 2.14x | 3488 |
+| M3 gain 8 | 58.0 | -2.3 (-2.7, -1.4, -2.9) | 0.04 | 0.004x .. 2.78x | 3046 |
+| M3 direction -1, gain 4 | 58.5 | -1.8 (-1.6, -1.3, -2.4) | 0.03 | 0.044x .. 2.65x | 3210 |
+Paired t-tests on 3 seeds; Holm over the 4 comparisons: 1.0, 1.0, 0.12, 0.12.
+
+Reading: the gate works as a lever (at gain 8 some clusters learn at 0.4% of the normal rate), and
+stronger gates lower validation accuracy step by step; no setting improves it. Consistent direction,
+but not significant after correction with 3 seeds.
+Test accuracy is unusable in this check: base seed 102 picked its epoch-4 checkpoint (val 64.1) and
+scored 59.3% on test (unseen speakers 57.3%), so every M3 setting looks about +3 on test.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -525,7 +549,9 @@ Base test accuracy over seeds 1-22: 71.8 ± 1.7 (range 67.3-74.0).
 - A larger or better validation set (more speakers, or rotating held-out speakers) to cut checkpoint
   noise.
 - Regularisation for the speaker gap (would apply to every variant).
-- M3: accept the null, or try other timescales; H2 cannot be tested while M3 has no effect.
+- M3: settled as "does not help on SHD" (A10.6); only harmful at strong gains. H2 cannot be tested
+  while M3 has no positive effect. Whether astrocyte gating helps memory (H3) is a continual-learning
+  question (Idea 2's territory).
 - H3 continual-learning stretch goal.
 
 ## A15. Reproduce
@@ -553,6 +579,7 @@ Key commits: `fd7c21a`-`361a34e` scaffold, data, model, mechanisms, training, me
 `de7cec9` M3 placebo; `e84a56e` tuning; `5db1843` tuned settings (the configuration used for the grid
 and both confirmations); `09d7031` grid `--variants`; `86dfbac` pre-registration of confirmation 2.
 Training code and `configs/base.yaml` are unchanged from `5db1843` to the confirmation runs.
+`0b43584` added per-epoch gate_min / gate_max logging for M3 (logging only; training is unchanged).
 
 ## A16. References
 
@@ -858,3 +885,13 @@ Hypothesis (not tested causally): M2's extra activity limits generalisation and 
 Confound: M1+M2 has both the lowest activity and surprise weighting. Proposed test: add a spike-count
 penalty (spike_reg) to M2, calibrated on tuning seeds to M1+M2's validation activity, then compare M2,
 M2+penalty and M1+M2 on fresh seeds 23-34 with the hypothesis written down first.
+
+## 2026-10-12: M3 check (stronger gates)
+
+Question: is M3's null real, or was the tuned gate (gain 1.0) too gentle? Dose-response on tuning seeds
+101-103, 10 epochs (configs/m3check.yaml). Validation (last-5 mean) vs base: gain 1 +0.4, gain 4 -0.9,
+gain 8 -2.3 (3/3 seeds), direction -1 gain 4 -1.8 (3/3); Holm-corrected p 1.0 / 1.0 / 0.12 / 0.12.
+Gate spread at epoch 10: gain 1 -> 0.48x..1.84x; gain 4 -> 0.035x..2.14x; gain 8 -> 0.004x..2.78x.
+Conclusion: M3 is a working lever that only hurts when pushed; no setting helps -> the null is real.
+Base seed 102 chose epoch 4 (val 64.1) and got 59.3% test: another case of the 2 validation speakers
+misleading checkpoint choice. Test numbers from this check are not used.
