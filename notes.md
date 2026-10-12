@@ -59,6 +59,25 @@ pre-registered, seeds 11-22). 99 evaluation runs in total (plus 16 tuning runs).
    over 22 seeds (0.8 in seeds 1-5 alone), mechanism variants up to 5.4; the pilot's 0.76 used for
    planning was too optimistic.
 
+## A2b. Phase map against the proposal timeline (as of 2026-10-12)
+
+| proposal phase | planned | status |
+|---|---|---|
+| Wk 1-4 | baseline at or above 71% (N-MNIST, then SHD) | done on SHD (71.8 ± 1.7 over 22 seeds); N-MNIST warm-up skipped |
+| Wk 5-6 | M1 changes the update direction (unit test) | done |
+| Wk 7-8 | M2 parameter count matches base | done (250,132 in every variant) |
+| Wk 9-10 | M3 changes update size after Adam | done; placebo fixed; strength check (A10.6) |
+| Wk 11-12 | all 40 runs, logging accuracy and SynOps | done: 99 evaluation runs (grid, placebos, control, 2 confirmations) |
+| Wk 13 | analysis; H1 and H2 answered | done: H1 not supported; H2 untestable (M3 never helps); M1+M2 > base confirmed |
+| extra | why M1 needs M2 (activity test) | running (A10.7) |
+| Wk 14-15 | report, H3 stretch goal, buffer | not started |
+
+Pending: activity test analysis; results write-up and report figures (main remaining work); back up
+results/ (raw runs exist only on one laptop); add teammates to the GitHub repo. Optional: H3
+(continual learning; overlaps with Idea 2), 26-seed surprise-specific test, better validation.
+To confirm (not visible from the repo): report due date and any midpoint check-in, whether Idea 1
+was the idea chosen after the pitch talks, report format and length, who writes which parts.
+
 ## A3. Data: Spiking Heidelberg Digits (SHD; Cramer et al. 2020)
 
 - Spoken digits 0-9 in English and German: 20 classes; 700 input channels from a cochlea model.
