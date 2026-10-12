@@ -65,3 +65,12 @@ def test_placebo_gate_ignores_activity():
     a.update(torch.tensor([[9.0] * 4 + [1.0] * 4]), 10)
     b.update(torch.tensor([[1.0] * 4 + [9.0] * 4]), 10)
     assert torch.allclose(a.gates(), b.gates())  # same noise seed, opposite activity, same gates
+
+
+def test_placebo_gate_stays_fixed_while_activity_changes():
+    _, gate = gate_setup(m3_placebo=True)
+    gate.update(torch.rand(1, 8) * 10, 10)
+    first = gate.gates()
+    for _ in range(20):
+        gate.update(torch.rand(1, 8) * 10, 10)
+        assert torch.allclose(gate.gates(), first)

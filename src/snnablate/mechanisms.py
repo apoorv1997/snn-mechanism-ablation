@@ -33,8 +33,9 @@ def surprise_weights(logits: torch.Tensor, labels: torch.Tensor, placebo: bool =
 class AstroGate:
     """M3: one slow scalar per cluster of hidden neurons, scaling how fast its incoming synapses learn.
 
-    state_c <- state_c + (drive_c - state_c) / tau, with drive_c the cluster's firing rate (placebo:
-    uniform noise, same speed). gate_c = sigmoid(direction * gain * zscore(state)), rescaled to mean 1.
+    state_c <- state_c + (drive_c - state_c) / tau, with drive_c the cluster's firing rate (placebo: a
+    random level per cluster, drawn once per seed).
+    gate_c = sigmoid(direction * gain * zscore(state)), rescaled to mean 1.
     It is applied AFTER the optimizer step (w <- w_old + gate * (w_new - w_old)): applied to the
     gradient instead, Adam's per-weight normalisation erases a slow gate (see notes.md).
     """
@@ -46,14 +47,16 @@ class AstroGate:
         self.rate = 1.0 / cfg.m3_tau_steps
         self.sign_gain = cfg.m3_direction * cfg.m3_gain
         self.placebo = cfg.m3_placebo
-        self.generator = generator
+        # placebo drive: fixed, so its cluster ranking is as persistent as the real gate's,
+        # but unrelated to activity
+        self.placebo_drive = torch.rand(len(self.state), generator=generator) if self.placebo else None
         # incoming synapses of hidden neuron i = row i of these (bias entry i too)
         self.params = [model.fc_in.weight, model.fc_in.bias, model.fc_rec.weight]
 
     def update(self, hidden_spikes: torch.Tensor, n_steps: int) -> None:
         """hidden_spikes: [batch, hidden] spike counts for the current batch."""
         if self.placebo:
-            drive = torch.rand(len(self.state), generator=self.generator)
+            drive = self.placebo_drive
         else:
             rate = hidden_spikes.detach().float().mean(dim=0).cpu() / n_steps
             drive = torch.zeros_like(self.state).index_add_(0, self.cluster_of, rate) / torch.bincount(self.cluster_of)
