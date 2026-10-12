@@ -517,9 +517,11 @@ Base test accuracy over seeds 1-22: 71.8 ± 1.7 (range 67.3-74.0).
 - Report framing: M1+M2 > base is the one confirmed effect (+3 points, about +5% ops). The
   surprise-specific share (vs M1P+M2) is not confirmed; M1's ops saving is not surprise-specific.
 - The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) if the team wants it settled.
-- Why would M1 help only together with M2? M1 alone matches base on accuracy. One possibility: M2
-  raises activity (+14% ops) and M1 lowers it; together activity stays at base level with higher
-  accuracy. Untested.
+- Why does M1 help only together with M2? Exploratory analysis (Part B, 2026-10-12) supports an
+  activity hypothesis: M2 adds hidden activity (+41% spikes) that limits generalisation; M1 brings it
+  down. Within the M2 variants, fewer spikes go with higher test accuracy (within-seed r = -0.58,
+  p 0.001, 30 runs); without M2 there is no such link (r = +0.22, p 0.44). Proposed causal test: M2 +
+  a spike-count penalty matched to M1+M2's activity, vs M2 and M1+M2, on fresh seeds.
 - A larger or better validation set (more speakers, or rotating held-out speakers) to cut checkpoint
   noise.
 - Regularisation for the speaker gap (would apply to every variant).
@@ -833,3 +835,26 @@ free in energy (seeds 1-5 had shown equal ops). Pooled confirmation seeds 6-22: 
 `python -m snnablate.tables` prints every results table in A10 (grid, factorial effects for 4 metrics,
 confirmations 1 and 2) from the run JSONs; it replaces the scratch results/diag/make_tables.py and
 gives the same numbers. Repo pushed to GitHub (private).
+
+## 2026-10-12: exploratory, why M1 helps only with M2 (existing runs, no new training)
+
+All runs (grid + confirmations), means: train accuracy at the best epoch / test / seen / unseen / hidden spikes
+base 95.1 / 71.8 / 90.4 / 68.4 / 3927 (22 seeds); M1 98.8 / 71.8 / 91.0 / 68.3 / 2781 (5);
+M2 93.3 / 73.2 / 89.3 / 70.3 / 5554 (10); M1+M2 94.6 / 75.0 / 90.8 / 72.2 / 4339 (22);
+M1P+M2 91.6 / 73.7 / 89.3 / 70.9 / 4755 (10).
+- Validation cannot see M1's contribution: mean val curves of M2 and M1+M2 overlap (epoch 20: 68.3 vs
+  68.4; epoch 50: 68.0 vs 67.8), while test differs. M1P+M2 has the best validation (73.5) but a
+  lower test (73.7). The 2 validation speakers do not track the test speakers.
+- M2 narrows the seen-unseen speaker gap (base 22.0 points, M2 18.9, M1+M2 18.6). M1 adds about
+  1.5-2 points on both seen and unseen speakers on top of M2.
+- M1 slows early learning (val at epoch 1: base 35.0, M1 27.4, M1+M2 21.7) but catches up by epoch 5-10.
+- M1P cannot fit the training set fully (final train accuracy 96.4-96.7% vs 99.3-99.8% for others).
+- Paired seeds 1-10 (M2 / M1P+M2 / M1+M2): test 73.2 / 73.7 / 75.5, hidden spikes 5554 / 4755 / 4222.
+  M1+M2 - M2: test +2.29 (8/10 seeds, p 0.093), best val +1.14 (p 0.062).
+- Within-seed correlation of hidden spikes and test accuracy (seed means removed):
+  M2 family (M2, M1P+M2, M1+M2; seeds 1-10; 30 runs) r = -0.58, p 0.001;
+  no-M2 family (base, M1, M1P; seeds 1-5; 15 runs) r = +0.22, p 0.44.
+Hypothesis (not tested causally): M2's extra activity limits generalisation and M1 reins it in.
+Confound: M1+M2 has both the lowest activity and surprise weighting. Proposed test: add a spike-count
+penalty (spike_reg) to M2, calibrated on tuning seeds to M1+M2's validation activity, then compare M2,
+M2+penalty and M1+M2 on fresh seeds 23-34 with the hypothesis written down first.
