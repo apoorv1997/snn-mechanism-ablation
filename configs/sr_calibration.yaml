@@ -1,0 +1,12 @@
+# SR calibration: pick the spike_reg_strength whose validation hidden activity (at the best-val
+# checkpoint, mean over seeds) is closest to M1+M2's. Full 50 epochs, tuning seeds only. Run with:
+# python -m snnablate.tune --tune configs/sr_calibration.yaml --out results/sr_calibration --workers 4
+seeds: [101, 102]
+epochs: 50
+search:
+  M1+M2:
+    - {}
+  M2+SR:
+    - {spike_reg_strength: 0.7}
+    - {spike_reg_strength: 1.0}
+    - {spike_reg_strength: 1.5}
