@@ -27,8 +27,8 @@ they overlap and interfere? Mechanisms: M1 neuromodulation, M2 dendrites, M3 ast
 ## A2. Status and main findings (as of 2026-10-12)
 
 Done: code (44 unit tests), baseline stabilised, mechanism settings tuned, full 2^3 grid with
-placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs). Running: confirmation 2
-(24 runs, pre-registered, seeds 11-22).
+placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs), confirmation 2 (24 runs,
+pre-registered, seeds 11-22). 103 evaluation runs in total.
 
 1. **H1 not supported.** M2 main effect +2.4 test points (t95 [-0.8, +5.6], Holm p 0.64). M2 alone vs
    base +1.5 (all 5 seeds positive, Holm p 0.087); on fresh seeds 6-10 +1.1 (p 0.61); pooled over
@@ -38,10 +38,13 @@ placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs). Running
 2. **H2 cannot be tested as framed.** M3 has no measurable effect on any metric (main effect +0.05
    points, ops -0.00M; M3 equals its placebo), so there is nothing for M1 to overlap with.
    M1 x M3 interaction +0.2 (t95 [-2.4, +2.8]).
-3. **Unplanned: M1+M2 together.** Grid: +4.6 points over base, all 5 seeds positive, Holm p 0.059 over
-   7 comparisons. Fresh seeds 6-10: +2.5 (4/5 seeds, Holm p 0.29), so not confirmed. Pooled seeds
-   1-10: +3.6 (t95 [+1.6, +5.5], 9/10 seeds; descriptive, seeds 1-5 were the discovery set).
-   M1+M2 uses the same synaptic ops as base (2.78M vs 2.78M per sample).
+3. **Unplanned, then confirmed: M1+M2 together beat base.** Discovered in the grid (+4.6 points, all
+   5 seeds, Holm p 0.059). Confirmation 1 (seeds 6-10): +2.5, 4/5, Holm p 0.29, not significant.
+   **Confirmation 2 (pre-registered, seeds 11-22): +3.05 points, t(11) = 2.62, p = 0.024, t95
+   [+0.48, +5.62], 10/12 seeds -> confirmed.** Best estimate from the 17 confirmation seeds (6-22):
+   +2.9 points (t95 [+1.0, +4.8], 14/17); on unseen speakers +3.4 ([+1.6, +5.1]).
+   Cost: +5.4% synaptic ops over base (seeds 6-22: +0.15M, t95 [+0.07, +0.22]). In seeds 1-5 the
+   two were equal (2.78M each), so "same energy as base" does not hold in general.
 4. **Surprise-specific part of M1+M2 not confirmed.** M1+M2 vs M1P+M2 (shuffled weights): +2.2 on
    seeds 1-5 (p 0.016, post hoc), +1.4 on seeds 6-10 (p 0.42); pooled +1.8 (t95 [+0.0, +3.7]).
 5. **Energy.** M1 cuts synaptic ops by 0.33M per sample (-12%; hidden spikes -31%), p < 0.001. Its
@@ -49,9 +52,10 @@ placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs). Running
    from surprise. M2 adds 0.37M ops (+14%), p 0.004. M1+M2 lands back at base level.
 6. **New speakers are the accuracy limit.** Base: 91.8% on speakers seen in training vs 68.0% on
    unseen ones (84.8% of the test set).
-7. **First estimates shrank on fresh seeds** (M1+M2 vs base 4.6 -> 2.5; vs placebo 2.2 -> 1.4), as
-   expected when the best-looking result is picked from many. Seed-to-seed SD was up to 5.4 points
-   for mechanism variants (0.8 for base), far above the pilot's 0.76 used for planning.
+7. **First estimates shrank on fresh seeds** (M1+M2 vs base 4.6 -> 2.5 -> 3.05; vs placebo 2.2 ->
+   1.4), as expected when the best-looking result is picked from many. Seed-to-seed SD: base 1.7
+   over 22 seeds (0.8 in seeds 1-5 alone), mechanism variants up to 5.4; the pilot's 0.76 used for
+   planning was too optimistic.
 
 ## A3. Data: Spiking Heidelberg Digits (SHD; Cramer et al. 2020)
 
@@ -413,12 +417,41 @@ differences 2.73); M1+M2 vs M1P+M2 +1.83 ([+0.02, +3.65], 9/10, SD 2.54); M2 vs 
 Seeds needed (normal approximation, 80% power, alpha 0.025): M1+M2 vs base (effect about 2.5, SD of
 differences about 2.7) about 12 seeds; M1+M2 vs M1P+M2 (about 1.5, SD about 2.5) about 26 seeds.
 
-### A10.5 Confirmation 2: seeds 11-22 (base, M1+M2), pre-registered, RUNNING
+### A10.5 Confirmation 2: seeds 11-22 (base, M1+M2), pre-registered -> CONFIRMED
 
 Pre-registered 2026-10-12 11:31 (commit 86dfbac) before any run started: M1+M2 has higher test
 accuracy than base; seeds 11-22 only; paired two-sided t-test, alpha 0.05, one test; also report the
 mean difference, t95, P(improvement) and seeds won; failed runs are rerun with the same seed; seeds
-1-10 are not pooled into the test. Results: to be added.
+1-10 are not pooled into the test. All 24 runs finished (none failed or rerun), all 50 epochs, every
+config identical to configs/base.yaml.
+
+| seed | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | mean ± SD |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| base | 71.9 | 70.1 | 73.1 | 74.0 | 72.3 | 73.7 | 73.1 | 73.1 | 71.2 | 67.4 | 72.2 | 67.3 | 71.61 ± 2.27 |
+| M1+M2 | 69.1 | 73.7 | 73.4 | 79.0 | 70.1 | 76.8 | 74.6 | 73.7 | 76.5 | 76.0 | 74.9 | 78.2 | 74.66 ± 2.96 |
+| difference | -2.74 | +3.62 | +0.31 | +5.04 | -2.21 | +3.09 | +1.41 | +0.57 | +5.30 | +8.61 | +2.69 | +10.91 | +3.05 ± 4.04 |
+
+**Pre-registered result: M1+M2 - base = +3.05 points, t(11) = 2.62, two-sided p = 0.024 (< 0.05),
+t95 [+0.48, +5.62], bootstrap 95% [+0.93, +5.31], 10/12 seeds won, P(improvement) 0.83.**
+
+Secondary (not pre-registered), M1+M2 - base on seeds 11-22:
+| metric | difference | t95 | p | seeds where M1+M2 is higher |
+|---|---|---|---|---|
+| unseen-speaker accuracy | +3.31 points | [+0.94, +5.69] | 0.011 | 10/12 |
+| seen-speaker accuracy | +1.59 points | [-2.97, +6.16] | 0.458 | 6/12 |
+| effective synaptic ops | +0.15M | [+0.05, +0.25] | 0.008 | 9/12 |
+| activation sparsity | -1.78 pp | [-3.01, -0.56] | 0.008 | 3/12 |
+
+Means: base best val 66.1, unseen 68.4, seen 89.4, ops 2.74M, best epoch 28.9; M1+M2 best val 72.4,
+unseen 71.7, seen 91.0, ops 2.89M, best epoch 27.6. Largest single-batch gradient norm: base 283,
+M1+M2 794 (no explosions).
+
+Descriptive pools, M1+M2 - base:
+| seeds | accuracy | unseen speakers | ops |
+|---|---|---|---|
+| 6-22 (both confirmations, 17) | +2.90 (t95 [+0.99, +4.80], 14/17) | +3.36 ([+1.60, +5.11]) | +0.15M ([+0.07, +0.22]), +5.4% |
+| 1-22 (all, 22; includes discovery) | +3.28 ([+1.76, +4.80], 19/22) | +3.80 ([+2.33, +5.27]) | +0.11M ([+0.04, +0.19]), +4.1% |
+Base test accuracy over seeds 1-22: 71.8 ± 1.7 (range 67.3-74.0).
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -463,6 +496,8 @@ mean difference, t95, P(improvement) and seeds won; failed runs are rerun with t
 
 - Validation uses only 2 speakers, which makes it a weak guide to the test set (M2: val +5.4 but test
   +1.5; M2 seed 8: val 71.1% -> test 65.0%). Checkpoint choice adds run-to-run noise.
+- Base accuracy varies more across seeds than seeds 1-5 suggested: 71.8 ± 1.7 over 22 seeds
+  (0.8 over seeds 1-5; seeds 20 and 22 at 67.4 and 67.3).
 - Thread-count nondeterminism: the same seed at a different thread count gives different numbers
   (epoch-1 val 38.7% at 3 threads vs 41.3% at 2). All grid and confirmation runs used 2 threads.
 - One dataset (SHD), one network size, CPU only.
@@ -479,7 +514,9 @@ mean difference, t95, P(improvement) and seeds won; failed runs are rerun with t
 
 ## A14. Open questions and next steps
 
-- Confirmation 2 result (A10.5).
+- Report framing: M1+M2 > base is the one confirmed effect (+3 points, about +5% ops). The
+  surprise-specific share (vs M1P+M2) is not confirmed; M1's ops saving is not surprise-specific.
+- The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) if the team wants it settled.
 - Why would M1 help only together with M2? M1 alone matches base on accuracy. One possibility: M2
   raises activity (+14% ops) and M1 lowers it; together activity stays at base level with higher
   accuracy. Untested.
@@ -780,3 +817,13 @@ results/diag/make_tables.py), deviations, limitations and reproduction. Facts ch
   on the same code.
 - The pilot's scratch code and run files (temporary folder) are gone; pilot numbers in A11 were
   recovered from the printed outputs recorded at the time. results/diag scripts importing the pilot net no longer run.
+
+## 2026-10-12: confirmation 2 result -> M1+M2 > base CONFIRMED (pre-registered)
+
+python -m snnablate.grid --seeds 11 ... 22 --variants base M1+M2 --workers 4 --out results/confirm2
+24/24 runs ok, 50 epochs, configs identical to configs/base.yaml. The terminal that launched the grid
+closed while it ran; the grid process kept going and finished on its own.
+Pre-registered test (seeds 11-22 only): +3.05 points, t(11) = 2.62, p = 0.024, t95 [+0.48, +5.62],
+10/12 seeds. Secondary: unseen speakers +3.3 (p 0.011); ops +0.15M (+5.5%, p 0.008), so M1+M2 is not
+free in energy (seeds 1-5 had shown equal ops). Pooled confirmation seeds 6-22: +2.9 points
+(t95 [+1.0, +4.8]), ops +5.4%. Details in A10.5; A2 updated.
