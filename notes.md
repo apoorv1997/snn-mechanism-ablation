@@ -477,6 +477,21 @@ but not significant after correction with 3 seeds.
 Test accuracy is unusable in this check: base seed 102 picked its epoch-4 checkpoint (val 64.1) and
 scored 59.3% on test (unseen speakers 57.3%), so every M3 setting looks about +3 on test.
 
+### A10.7 Activity test: is M1's role with M2 just lowering activity? (pre-registered, RUNNING)
+
+Control SR = loss + strength x mean hidden firing probability (no sample reweighting). Strength 0.7,
+calibrated on tuning seeds 101-102 (50 epochs) so M2+SR's validation activity matches M1+M2's:
+| run | val hidden spikes (best-val checkpoint, mean of 2 seeds) | vs M1+M2 | best val |
+|---|---|---|---|
+| M1+M2 (target) | 4406 | | 73.6 |
+| M2+SR 0.7 (picked: closest) | 4386 | -0.5% | 73.3 |
+| M2+SR 1.0 | 4477 | +1.6% | 73.3 |
+| M2+SR 1.5 | 4118 | -6.5% | 73.2 |
+Pre-sweep (5 epochs, seed 101): val hidden spikes M2 5920, M1+M2 4071, SR 0.3 / 1 / 3 / 10 -> 5589 /
+4204 / 3464 / 1651. The penalty did not hurt early validation accuracy.
+
+Pre-registration: see Part B, 2026-10-12 "pre-registration, activity test". Results: to be added.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -895,3 +910,25 @@ Gate spread at epoch 10: gain 1 -> 0.48x..1.84x; gain 4 -> 0.035x..2.14x; gain 8
 Conclusion: M3 is a working lever that only hurts when pushed; no setting helps -> the null is real.
 Base seed 102 chose epoch 4 (val 64.1) and got 59.3% test: another case of the 2 validation speakers
 misleading checkpoint choice. Test numbers from this check are not used.
+
+## 2026-10-12: pre-registration, activity test (written and pushed before any evaluation run)
+
+Question: M1 helps only together with M2, and within the M2 variants lower activity went with higher
+test accuracy (exploratory). Does lowering M2's activity without any sample reweighting reproduce M1's
+benefit?
+Arms: M2, M2+SR, M1+M2. SR strength 0.7 (configs/base.yaml; calibrated on tuning seeds, A10.7).
+Data: fresh seeds 23-34 only (12 seeds), 50 epochs, configs/base.yaml at this commit, 4 workers x 2 threads:
+python -m snnablate.grid --seeds 23 24 25 26 27 28 29 30 31 32 33 34 --variants M2 M2+SR M1+M2 --workers 4 --out results/activity
+Primary metric: test accuracy at the best-validation checkpoint (as in all earlier experiments).
+Tests (paired two-sided t on per-seed differences, Holm over the two, alpha 0.05):
+- P1: M2+SR vs M2. Prediction under the activity hypothesis: M2+SR higher.
+- P2: M1+M2 vs M2+SR. If M1+M2 is significantly higher, lowering activity does not explain all of
+  M1's contribution. A non-significant P2 is not evidence that the two are equal; report its t95.
+Reading: P1 sig + P2 n.s. -> consistent with activity explaining M1's role (not proven).
+P1 sig + P2 sig -> activity explains part; the surprise weighting adds more.
+P1 n.s. -> lowering activity alone does not help M2; the earlier correlation was not causal.
+Manipulation check: mean test hidden spikes of M2+SR within +-15% of M1+M2's and below M2's;
+otherwise report that the matching failed (results still reported).
+Secondary (descriptive): test accuracy of the final-epoch weights (test_last), unseen-speaker
+accuracy, synaptic ops, and M1+M2 vs M2.
+Failed runs are rerun with the same seed; no run is dropped. Seeds 1-22 are not pooled into these tests.

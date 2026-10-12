@@ -29,3 +29,6 @@ m3_cluster_size: 32
 m3_tau_steps: 100    # timescale of the slow activity average, in training steps
 m3_direction: 1      # +1: busier clusters learn faster; -1: busier clusters learn slower (tuned)
 m3_gain: 1.0         # steepness of the gate's sigmoid (tuned: configs/tune.yaml)
+
+# SR (control only, not a mechanism): firing-rate penalty for the variant token SR
+spike_reg_strength: 0.7  # calibrated so M2+SR's validation activity matches M1+M2's (configs/sr_calibration.yaml)
