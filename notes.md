@@ -186,3 +186,31 @@ Caveats:
 
 Next: confirmatory run on new seeds 6-10 for base, M2, M1+M2, M1P+M2 (20 runs, ~50 min awake), with the
 hypotheses fixed now: (1) M1+M2 > base, (2) M1+M2 > M1P+M2. Analyse the new seeds on their own.
+
+## 2026-10-12: confirmatory run, fresh seeds 6-10 (base, M2, M1+M2, M1P+M2) -> NOT confirmed
+
+python -m snnablate.grid --seeds 6 7 8 9 10 --variants base M2 M1+M2 M1P+M2 --workers 4 --out results/confirm
+| variant | test acc (seeds 6-10) | unseen spk | ops |
+|---|---|---|---|
+| base | 72.3 ± 0.7 | 68.8 | 2.74M |
+| M2 | 73.4 ± 4.7 | 70.5 | 3.22M |
+| M1+M2 | 74.8 ± 2.6 | 72.3 | 2.88M |
+| M1P+M2 | 73.4 ± 2.1 | 70.6 | 2.97M |
+
+Pre-registered tests (seeds 6-10 only, paired two-sided t, Holm over 2):
+- M1+M2 vs base: +2.5 points, 4/5 seeds, t95 [-1.3, +6.4], Holm p 0.29 -> not confirmed
+- M1+M2 vs M1P+M2: +1.4 points, 4/5 seeds, t95 [-3.0, +5.8], Holm p 0.42 -> not confirmed
+Same direction as the first grid, about half the size (4.6 -> 2.5, 2.2 -> 1.4): the first estimates
+were inflated by picking the best-looking result.
+
+M2 seed 8 (test 65.0%) is not a training failure: best val 71.1% (other M2 seeds 70.7-73.6%), normal
+gradients. Its checkpoint generalised badly from the 2 validation speakers to the test speakers.
+Validation on 2 speakers is a weak guide to test; this adds run-to-run noise.
+
+Pooled seeds 1-10 (descriptive only; seeds 1-5 were the discovery set):
+- M1+M2 vs base: +3.6 points, t95 [+1.6, +5.5], 9/10 seeds
+- M1+M2 vs M1P+M2: +1.8 points, t95 [+0.0, +3.7], 9/10 seeds
+- M2 vs base: +1.3, t95 [-0.8, +3.4]; M1P+M2 vs M2: +0.5, t95 [-1.4, +2.3]
+
+Seeds needed (approx., normal approximation, 80% power, alpha 0.025): M1+M2 vs base (effect ~2.5,
+SD of differences ~2.7) ~12 seeds; M1+M2 vs M1P+M2 (effect ~1.5, SD ~2.5) ~26 seeds.
