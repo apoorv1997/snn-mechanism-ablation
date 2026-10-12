@@ -28,7 +28,7 @@ they overlap and interfere? Mechanisms: M1 neuromodulation, M2 dendrites, M3 ast
 
 Done: code (44 unit tests), baseline stabilised, mechanism settings tuned, full 2^3 grid with
 placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs), confirmation 2 (24 runs,
-pre-registered, seeds 11-22). 103 evaluation runs in total.
+pre-registered, seeds 11-22). 99 evaluation runs in total (plus 16 tuning runs).
 
 1. **H1 not supported.** M2 main effect +2.4 test points (t95 [-0.8, +5.6], Holm p 0.64). M2 alone vs
    base +1.5 (all 5 seeds positive, Holm p 0.087); on fresh seeds 6-10 +1.1 (p 0.61); pooled over
