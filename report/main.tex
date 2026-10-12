@@ -1,0 +1,363 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage[section]{placeins} % figures stay inside their own section
+
+% Figures live in ../figures (repo) or figures/ (Overleaf upload).
+\graphicspath{{../figures/}{figures/}}
+\newcommand{\pending}[1]{\textcolor{red}{[PENDING: #1]}}
+
+\title{Do Brain-Inspired Mechanisms Help a Spiking Network When Combined?\\
+\large A factorial ablation of neuromodulation, dendrites and an astrocyte gate on SHD}
+\author{Team 1 \\ \pending{author names}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We tested whether three brain-inspired mechanisms improve a recurrent spiking neural network (SNN)
+on the Spiking Heidelberg Digits (SHD), alone and in combination: surprise-weighted learning
+(neuromodulation, M1), a saturating dendritic branch (M2), and a slow astrocyte-like gate on
+per-cluster learning rates (M3). All $2^3$ combinations were trained under one protocol with paired
+seeds, placebo controls, an equal tuning budget, and confirmation on fresh seeds with hypotheses
+written down before the runs. No single mechanism produced a reliable accuracy gain, and the
+astrocyte gate had no effect at its tuned setting while stronger gates only hurt. The combination of
+neuromodulation and dendrites did: in a pre-registered test on 12 new seeds it beat the baseline by
+3.1 accuracy points ($p = 0.024$), mostly on speakers never seen in training, at about 5\% more
+synaptic operations. Neuromodulation's 12\% saving in synaptic operations was reproduced by a
+placebo with shuffled weights, so it is not specific to surprise, and matching the combination's
+lower activity with a spike penalty did not reproduce its gain. \pending{one sentence on the
+final-epoch checkpoint sensitivity check.}
+\end{abstract}
+
+% =============================================================================================
+\section{Introduction}
+
+Spiking neural networks borrow the neuron from biology, but most of the brain's other machinery is
+left out. Three pieces are often proposed as missing: neuromodulators that tell synapses \emph{when}
+an outcome was surprising \citep{schultz1997reward,fremaux2016threefactor}, dendrites that combine
+inputs non-linearly before the soma \citep{london2005dendritic}, and astrocytes that regulate
+plasticity on slow timescales \citep{tewari2012tripartite,dong2026agmp}. Each has been added to SNNs
+on its own. Whether they help \emph{together}, or overlap and interfere, has not been measured under
+one protocol.
+
+We ran a full $2^3$ factorial ablation of the three mechanisms in a recurrent SNN on SHD
+\citep{cramer2020shd}. Our proposal stated three hypotheses:
+\begin{itemize}
+\item \textbf{H1}: dendrites give the biggest accuracy gain (prior work reports about +5 points on
+  SHD from dendritic time constants; \citealp{zheng2024dendritic}).
+\item \textbf{H2}: neuromodulation and the astrocyte gate partly overlap, since both change how the
+  network learns, so their interaction is negative.
+\item \textbf{H3}: astrocytes help memory more than single-task accuracy (a continual-learning
+  question; stretch goal, not run).
+\end{itemize}
+
+Because small differences between training variants are easily lost in seed noise or produced by
+uneven tuning \citep{melis2018evaluation,bouthillier2021variance,agarwal2021precipice}, the study
+was designed to be hard to fool: every variant shares initialisation and data order per seed,
+mechanisms get placebo versions, each mechanism gets the same tuning budget on separate tuning
+seeds, and the main finding was confirmed on fresh seeds with the hypothesis committed to the
+repository before any run started.
+
+% =============================================================================================
+\section{Background}
+
+\paragraph{Training SNNs.} We train with backpropagation through time and a surrogate gradient for
+the spike non-linearity \citep{neftci2019surrogate}, using snnTorch \citep{eshraghian2023snntorch}
+and Adam \citep{kingma2015adam}. SHD \citep{cramer2020shd} is a standard temporal benchmark; its
+reference recurrent SNN reaches $71.4 \pm 1.9\%$.
+
+\paragraph{The three mechanisms.} Three-factor learning rules gate plasticity with a neuromodulatory
+signal such as reward-prediction error \citep{schultz1997reward,fremaux2016threefactor}; dopamine-like
+modulation of SNN plasticity is an active topic \citep{tian2025synchrony}. Dendrites let a single
+neuron compute non-linear functions of its inputs \citep{london2005dendritic}; temporal dendritic
+heterogeneity improved SNNs on SHD \citep{zheng2024dendritic}. Astrocytes modulate synaptic
+plasticity over seconds to minutes \citep{tewari2012tripartite}; an astrocyte-gated plasticity rule
+mattered mostly for continual learning and little on SHD \citep{dong2026agmp}.
+
+\paragraph{Cost metrics.} We report effective synaptic operations and activation sparsity as defined
+by NeuroBench \citep{yik2025neurobench}, with an illustrative 0.9\,pJ per accumulate
+\citep{horowitz2014energy}.
+
+% =============================================================================================
+\section{Methods}
+
+\subsection{Data}
+SHD has 20 classes (digits 0--9 in English and German) recorded as spikes on 700 channels. We bin
+spikes into 10\,ms steps over the first 1.2\,s (120 steps; all recordings end by 1.19\,s), counting
+several spikes of one channel in one bin once. The official training file (8156 recordings) is split
+by speaker: speakers 3 and 10 form the validation set (1511 recordings, 18.5\%), the other eight
+speakers the training set (6645). The official test set (2264) is evaluated once per run, at the end.
+84.8\% of test recordings come from speakers absent from our training split (speakers 4 and 5 appear
+only in the test file), so we also report accuracy on seen and unseen speakers separately.
+
+\subsection{Network}
+700 inputs feed 256 recurrent leaky integrate-and-fire (LIF) neurons (decay $\beta = 0.95$ per step,
+threshold 1, reset by subtraction, atan surrogate gradient), which feed 20 leaky non-spiking readout
+neurons; the logits are the readout membrane averaged over time. Every variant has 250,132
+parameters. With the default initialisation and learning rate, the recurrent baseline did not train:
+Adam grew the recurrent matrix quickly, and since $\beta = 0.95$ already passes gradient back almost
+undamped, even a small recurrent gain made gradients explode through the 120 steps (norms up to
+$10^{11}$; Figure~\ref{fig:baseline}). Gradient clipping made it worse, and a ten-fold smaller
+recurrent learning rate made the recurrence learn nothing measurable. We therefore start the
+recurrent weights at 0.1$\times$ the default scale and, after every update, clamp the recurrent
+matrix's singular values at 0.25; the cap binds throughout training in every variant. With this fix
+the baseline reaches $71.8 \pm 1.7\%$ test accuracy over 22 seeds, in line with the SHD reference.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.5\linewidth]{fig_baseline_fix.pdf}
+\caption{Largest gradient norm per epoch for the recurrent baseline (seed 1) without a fix and with
+the recurrent gain capped at 0.25 (log scale).}
+\label{fig:baseline}
+\end{figure}
+
+\subsection{Mechanisms and placebos}
+\textbf{M1, neuromodulation (surprise-weighted loss).} Each sample's cross-entropy is weighted by
+$w = |r - c|$, where $r = 1$ if the sample is classified correctly (else 0) and $c$ is the top softmax
+probability. Weights carry no gradient and are divided by their batch mean, so M1 changes which
+samples drive learning but not the overall step size. Confident mistakes weigh most; confident
+correct answers barely count. This definition was chosen in a pilot over two alternatives (expected
+reward = running accuracy, or true-class probability), which cost about 4 and 15 validation points.
+\emph{Placebo M1P}: the same batch of weights, randomly permuted across samples.
+
+\textbf{M2, dendrites.} Each hidden neuron's 700 input synapses are split by a fixed random mask into
+a linear branch and a saturating branch, $I = W_\text{lin}x + b + s\tanh(W_\text{sat}x/s)$ with
+$s = 1$. The mask is a buffer, so the parameter count is unchanged.
+
+\textbf{M3, astrocyte gate.} The hidden neurons form 8 clusters of 32. Each cluster keeps a slow
+average of its firing rate (time constant 100 training steps, about two epochs); the gate is
+$g = \sigma(d \cdot k \cdot z)$ with $z$ the z-scored cluster average, direction $d = +1$ (busier
+clusters learn faster) and gain $k = 1$, divided by its mean. It scales each hidden neuron's
+incoming weight update \emph{after} the optimiser step, $w \leftarrow w_\text{old} +
+g\,(w_\text{new} - w_\text{old})$, because a pilot showed that Adam's per-weight normalisation
+erases a slow gate applied to the gradient. \emph{Placebo M3P}: the gate is driven by a fixed random
+level per cluster instead of activity, which matches the real gate's persistent ranking.
+
+\subsection{Training, tuning and statistics}
+All variants use Adam (learning rate $10^{-3}$), batch 128 and 50 epochs; the weights with the best
+validation accuracy are kept and evaluated once on the test set. Within a seed, all variants share
+initialisation and data order (paired design), and every run used the same CPU thread count, since
+results differ slightly between thread counts. Shared settings were tuned on the baseline only.
+Mechanism settings received an equal budget: four settings each for M2 (saturation 0.25--2) and M3
+(direction $\pm1$, gain 1 or 2), on tuning seeds 101--102 that are never used for evaluation, scored
+on validation accuracy; M1 has no free setting.
+
+Main effects and interactions are computed per seed from the eight cells and summarised with 95\%
+t-intervals, percentile bootstrap intervals and one-sample t-tests with Holm correction
+\citep{holm1979} over the seven effects. We define a two-way interaction as the difference of
+differences, $y_{AB} - y_A - y_B + y_\emptyset$, averaged over the third mechanism (twice the
+textbook factorial interaction). Pairwise comparisons use paired t-tests on per-seed differences
+and report the share of seeds won \citep{agarwal2021precipice}. Confirmatory tests use fresh seeds
+only, with the hypothesis, test and seeds committed before the runs started.
+
+% =============================================================================================
+\section{Results}
+
+\subsection{Factorial grid (seeds 1--5)}
+Table~\ref{tab:grid} lists all eight variants and three controls. Figure~\ref{fig:effects} shows the
+factorial effects. No accuracy effect survives correction: M1 $+1.7$ points (t95 $[+0.6, +2.9]$,
+Holm $p = 0.11$), M2 $+2.4$ ($[-0.8, +5.6]$, $p = 0.64$), M3 $+0.1$, and all interactions have
+intervals spanning zero, including M1$\times$M3 ($+0.2$, $[-2.4, +2.8]$). The cost effects are
+clear: M1 cuts synaptic operations by 0.33M per sample ($-12\%$; hidden spikes $-31\%$, Holm
+$p < 0.001$) and M2 adds 0.37M ($+14\%$, $p = 0.004$). Note that 1.66M of the baseline's 2.78M
+operations come from input spikes and are the same for every variant.
+
+\begin{table}[htb]
+\centering
+\caption{Test results, mean over seeds 1--5 (SD across seeds for accuracy). Ops = effective synaptic
+operations per test sample. Controls below the rule.}
+\label{tab:grid}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Variant & Test acc. (\%) & Unseen spk. & Seen spk. & Ops (M) & Sparsity \\
+\midrule
+base      & $71.6 \pm 0.8$ & 68.0 & 91.8 & 2.78 & 0.869 \\
+M1        & $71.8 \pm 2.5$ & 68.3 & 91.0 & 2.43 & 0.909 \\
+M2        & $73.1 \pm 0.4$ & 70.1 & 89.5 & 3.17 & 0.823 \\
+M3        & $71.7 \pm 1.5$ & 68.6 & 89.1 & 2.74 & 0.873 \\
+M1+M2     & $\mathbf{76.2 \pm 2.8}$ & 73.3 & 92.3 & 2.78 & 0.869 \\
+M1+M3     & $72.9 \pm 1.3$ & 69.6 & 91.6 & 2.47 & 0.905 \\
+M2+M3     & $72.9 \pm 2.3$ & 69.9 & 89.5 & 3.13 & 0.827 \\
+M1+M2+M3  & $75.4 \pm 5.4$ & 72.8 & 89.6 & 2.81 & 0.865 \\
+\midrule
+M1P (placebo)        & $70.9 \pm 1.8$ & 67.5 & 90.1 & 2.46 & 0.906 \\
+M3P (placebo)        & $71.0 \pm 2.1$ & 67.4 & 90.9 & 2.76 & 0.870 \\
+M1P+M2 (post hoc)    & $74.0 \pm 2.6$ & 71.2 & 89.5 & 2.98 & 0.845 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\linewidth]{fig_effects.pdf}
+\caption{Factorial main effects and interactions with 95\% t-intervals (seeds 1--5), on test accuracy
+and on synaptic operations. Interactions are differences of differences.}
+\label{fig:effects}
+\end{figure}
+
+Against the baseline (Figure~\ref{fig:vsbase}, left), only M1+M2 stands out: $+4.6$ points with all five
+seeds positive (Holm $p = 0.059$ over seven comparisons). M2 alone gains $+1.5$, also on all five
+seeds ($p = 0.087$).
+
+\begin{figure}[htb]
+\centering
+\begin{minipage}[b]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{fig_vs_base.pdf}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{fig_acc_vs_ops.pdf}
+\end{minipage}
+\caption{Left: each variant minus the baseline on the same seed (seeds 1--5); small dots are seeds,
+large dots and bars the mean and its 95\% t-interval. Right: mean test accuracy against mean
+synaptic operations per variant.}
+\label{fig:vsbase}
+\end{figure}
+
+\subsection{Placebos: what is specific to the mechanism?}
+M1's saving in synaptic operations is not specific to surprise: the shuffled-weight placebo saves as
+much ($-0.32$M vs baseline, $p = 0.003$; M1 vs M1P $-0.03$M, $p = 0.38$). Any per-sample reweighting
+with that spread lowers activity. M3 is indistinguishable from its placebo on every metric
+(accuracy $+0.7$, $p = 0.55$). Accuracy and cost per variant are compared in Figure~\ref{fig:vsbase} (right).
+
+\subsection{Confirmation of M1+M2 on fresh seeds}
+Because M1+M2 was singled out after seeing the grid, we confirmed it on new seeds
+(Figure~\ref{fig:replication}). A first confirmation on seeds 6--10 pointed the same way but was not
+significant ($+2.5$ points, 4/5 seeds, Holm $p = 0.29$). We then committed a single test to the
+repository before running seeds 11--22: \emph{M1+M2 has higher test accuracy than the baseline},
+paired two-sided t-test, $\alpha = 0.05$. Result: $+3.05$ points, $t(11) = 2.62$, $p = 0.024$, 95\%
+interval $[+0.48, +5.62]$, 10 of 12 seeds. The gain is mostly on unseen speakers ($+3.3$,
+$p = 0.011$) and costs $+0.15$M synaptic operations ($+5.5\%$, $p = 0.008$). Across the 17
+confirmation seeds (6--22) the estimate is $+2.9$ points (t95 $[+1.0, +4.8]$, 14/17 seeds) at
+$+5.4\%$ operations. The first estimate from the grid ($+4.6$) was inflated by selection, as expected.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.72\linewidth]{fig_replication.pdf}
+\caption{M1+M2 minus the baseline in the discovery grid and two confirmations. Confirmation 2 was
+pre-registered.}
+\label{fig:replication}
+\end{figure}
+
+\pending{checkpoint sensitivity: does M1+M2 $>$ base hold with final-epoch weights? Re-run of
+confirmation 2 with final-epoch test accuracy recorded.}
+
+\subsection{Why does M1 help only together with M2?}
+M1 alone does not change accuracy, yet with M2 it adds about two points. Within the M2 variants,
+runs with fewer hidden spikes had higher test accuracy (within-seed $r = -0.58$, $p = 0.001$,
+30 runs), and M1 lowers activity; without M2 there was no such link ($r = +0.22$, $p = 0.44$). We
+tested this causally with a control that lowers activity without any reweighting: a penalty on the
+mean firing rate added to M2's loss, with its strength (0.7) calibrated on tuning seeds so that the
+activity matched M1+M2's. On 12 fresh seeds (23--34), with the hypotheses committed in advance, the
+penalty matched the activity (5018 vs 4726 hidden spikes per test sample, within the planned
+$\pm15\%$) but did not help: M2 with the penalty minus M2 was $-0.11$ points ($p = 0.90$, 6/12
+seeds). M1+M2 beat the activity-matched control by $+2.0$ points (10/12 seeds, $p = 0.046$), which is
+not significant after the planned Holm correction ($p = 0.092$). Lower activity therefore does not
+explain M1's contribution.
+
+\subsection{The astrocyte gate at stronger settings}
+To check whether M3's null result only reflects a gate too weak to matter, we raised its gain on three
+tuning seeds (Figure~\ref{fig:m3}). At the tuned gain the clusters' learning rates span
+0.48--1.84$\times$; at gain 8 they span 0.004--2.78$\times$, so the gate clearly acts. Validation
+accuracy fell as the gate strengthened ($+0.4$, $-0.9$, $-2.3$ points at gains 1, 4, 8; $-1.8$ with
+the direction reversed), consistently but not significantly after correction with three seeds. No
+setting helped.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.6\linewidth]{fig_m3_check.pdf}
+\caption{Validation accuracy (mean of the last five epochs) minus the baseline for stronger M3 gates
+(three tuning seeds, 10 epochs).}
+\label{fig:m3}
+\end{figure}
+
+% =============================================================================================
+\section{Discussion}
+
+\paragraph{Hypotheses.} H1 is not supported: M2 has the largest main effect in point estimate
+($+2.4$), but it is not significant and is half the size reported for dendritic time constants
+\citep{zheng2024dendritic}, a different mechanism from our saturating branch. H2 cannot be tested as
+framed: M3 never helps, so there is nothing for neuromodulation to overlap with. H3 was not run;
+given that astrocyte gating mattered mainly for continual learning in prior work
+\citep{dong2026agmp}, a memory task is the natural place to test it.
+
+\paragraph{What helps is a combination.} The one confirmed effect is synergy between surprise
+weighting and dendritic branches, which neither mechanism produces alone. It is not explained by
+lower activity. M1 resembles hard-example weighting such as the focal loss \citep{lin2017focal}, but
+it up-weights confident mistakes rather than all low-confidence samples; why this helps only when
+neurons have a saturating branch is open. The gain is concentrated on unseen speakers, which
+suggests better generalisation rather than better fitting.
+
+\paragraph{Energy.} M1's reduction in synaptic operations is real but comes from reweighting itself,
+as the placebo shows. M2 costs operations. Their combination ends near the baseline's cost (+5\% in
+the confirmation seeds) with higher accuracy.
+
+\paragraph{Validation speakers.} Validation uses two held-out speakers, and it tracked the test set
+poorly: M2 gained 5.4 validation points but 1.5 test points, M1+M2 and M2 had nearly identical
+validation curves while differing on test, and several runs kept an early checkpoint that scored
+badly on test. In the activity experiment, the final-epoch weights scored 0.8--3.3 points higher on
+test than the best-validation checkpoint. \pending{conclusion of the checkpoint sensitivity check.}
+
+% =============================================================================================
+\section{Limitations}
+One dataset, one network size, CPU training. Shared settings were tuned on the baseline only, which
+if anything favours it. Synaptic operations and energy are hardware-independent counts, not
+measurements, and 60\% of operations are fixed by the input. The placebo control for M1+M2 and the
+activity test were designed after the grid had been seen, and the surprise-specific part of M1's
+contribution ($+1.4$ to $+2.2$ points over the placebo) would need about 26 seeds to settle. Results
+depend slightly on the CPU thread count, so all comparisons were run at one setting.
+
+% =============================================================================================
+\section{Conclusion}
+Of three brain-inspired mechanisms added to a recurrent SNN on SHD, none reliably improved accuracy
+alone; the astrocyte gate never helped, and neuromodulation's energy saving was not specific to
+surprise. Surprise-weighted learning combined with dendritic branches did improve accuracy, by about
+three points in a pre-registered test, mainly on new speakers and not through lower activity. The
+practical lesson is that mechanisms should be evaluated in combination, with placebos and fresh-seed
+confirmation, because single-mechanism ablations would have missed the only real effect and
+over-credited a non-specific one.
+
+\paragraph{Reproducibility.} Code, configurations, every run's results file, and the scripts that
+produce all tables and figures are in the project repository \pending{repository link}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+% =============================================================================================
+\appendix
+\section{Supplementary results}
+
+\begin{table}[h]
+\centering
+\caption{Mechanism tuning on validation (seeds 101--102, 10 epochs, mean of the last 5 epochs).}
+\small
+\begin{tabular}{lc@{\hspace{2.5em}}lc}
+\toprule
+M2 saturation & Val. acc. & M3 direction, gain & Val. acc. \\
+\midrule
+0.25 & 59.8 & $+1$, 1.0 (chosen) & 62.4 \\
+0.5 & 63.1 & $+1$, 2.0 & 61.2 \\
+1.0 (chosen) & 63.8 & $-1$, 1.0 & 61.7 \\
+2.0 & 61.4 & $-1$, 2.0 & 59.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_learning_curves.pdf}
+\caption{Validation accuracy during training, mean of seeds 1--5.}
+\end{figure}
+
+\end{document}
