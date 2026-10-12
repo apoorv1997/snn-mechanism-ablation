@@ -30,6 +30,9 @@ SHD downloads automatically into `data/` on first use (~350 MB).
 # one run: a variant and a seed
 python -m snnablate.train --variant M1+M3 --seed 1
 
+# tune each mechanism's own settings first (equal budget, validation only, seeds 101-102)
+python -m snnablate.tune --workers 4
+
 # the full grid: 8 variants (+ placebos) x seeds
 python -m snnablate.grid --seeds 1 2 3 4 5 --placebos --workers 4
 
@@ -52,6 +55,7 @@ src/snnablate/
   metrics.py             accuracy, synaptic operations, activation sparsity, footprint
   train.py               one run -> results/runs/<variant>_s<seed>.json
   grid.py                all variants x seeds, in parallel
+  tune.py                equal-budget tuning of each mechanism's settings (configs/tune.yaml)
   analyze.py             main effects, interactions, bootstrap + t CIs, Holm, P(improvement)
 tests/                   unit tests (synthetic data)
 notes.md                 running log: decisions, results, open questions

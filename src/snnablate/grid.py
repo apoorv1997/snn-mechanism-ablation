@@ -20,6 +20,28 @@ def plan(seeds, placebos: bool, out: Path):
     return variants, todo
 
 
+def train_command(config, variant: str, seed: int, out, threads: int, overrides: list[str]) -> list[str]:
+    cmd = [sys.executable, "-m", "snnablate.train", "--config", str(config), "--variant", variant,
+           "--seed", str(seed), "--out", str(out), "--threads", str(threads)]
+    return cmd + (["--set", *overrides] if overrides else [])
+
+
+def run_parallel(jobs: list[tuple[str, list[str]]], workers: int, log_dir: Path) -> int:
+    """Run (name, command) jobs as separate processes, `workers` at a time. Returns the number that failed."""
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    def launch(job):
+        name, cmd = job
+        with open(log_dir / f"{name}.log", "w") as f:
+            code = subprocess.call(cmd, stdout=f, stderr=subprocess.STDOUT)
+        print(f"{'done' if code == 0 else f'FAILED ({code})'}: {name}", flush=True)
+        return code
+
+    with ThreadPoolExecutor(workers) as pool:
+        codes = list(pool.map(launch, jobs))
+    return sum(code != 0 for code in codes)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
@@ -38,25 +60,12 @@ def main(argv=None):
         for v, s in todo:
             print(f"  {v} seed {s}")
         return
+    # every run gets the same thread count: results differ slightly between thread counts
     threads = max(1, (os.cpu_count() or 2) // args.workers)
+    jobs = [(f"{v}_s{s}", train_command(args.config, v, s, out, threads, args.set)) for v, s in todo]
     logs = out.parent / "logs"
-    logs.mkdir(parents=True, exist_ok=True)
-
-    def launch(job):
-        v, s = job
-        cmd = [sys.executable, "-m", "snnablate.train", "--config", args.config, "--variant", v,
-               "--seed", str(s), "--out", str(out), "--threads", str(threads)]
-        if args.set:
-            cmd += ["--set", *args.set]
-        with open(logs / f"{v}_s{s}.log", "w") as f:
-            code = subprocess.call(cmd, stdout=f, stderr=subprocess.STDOUT)
-        print(f"{'done' if code == 0 else f'FAILED ({code})'}: {v} seed {s}", flush=True)
-        return code
-
-    with ThreadPoolExecutor(args.workers) as pool:
-        codes = list(pool.map(launch, todo))
-    failed = sum(c != 0 for c in codes)
-    print(f"finished: {len(codes) - failed} ok, {failed} failed (logs in {logs})")
+    failed = run_parallel(jobs, args.workers, logs)
+    print(f"finished: {len(jobs) - failed} ok, {failed} failed (logs in {logs})")
     sys.exit(1 if failed else 0)
 
 

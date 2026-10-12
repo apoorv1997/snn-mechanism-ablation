@@ -1,0 +1,16 @@
+# Equal tuning budget: 4 settings per mechanism x 2 tuning seeds x 10 epochs, scored on validation.
+# Tuning seeds are kept apart from the evaluation seeds (1-5).
+# M1 has no free setting: its definition was picked from 3 candidates in the pilot (see notes.md).
+seeds: [101, 102]
+epochs: 10
+search:
+  M2:  # second branch output = s * tanh(current / s); smaller s saturates sooner
+    - {m2_saturation: 0.25}
+    - {m2_saturation: 0.5}
+    - {m2_saturation: 1.0}
+    - {m2_saturation: 2.0}
+  M3:  # direction +1: busier clusters learn faster; -1: busier clusters learn slower
+    - {m3_direction: 1, m3_gain: 1.0}
+    - {m3_direction: 1, m3_gain: 2.0}
+    - {m3_direction: -1, m3_gain: 1.0}
+    - {m3_direction: -1, m3_gain: 2.0}
