@@ -144,3 +144,45 @@ Margins are smaller than the per-seed spread (up to 6.5 points), so the choice i
 among the top settings; the rule was fixed before the sweep. The earlier hint that direction -1 is
 better came from test accuracy on seed 1 and did not hold on validation.
 M1 has no free setting (definition chosen from 3 candidates in the pilot).
+
+## 2026-10-12: full grid (8 variants + 2 placebos x seeds 1-5, 50 epochs) + M1P+M2 control
+
+All 50 runs ok (python -m snnablate.grid --seeds 1 2 3 4 5 --placebos --workers 4, 2 threads each).
+The Mac slept on battery mid-grid; runs paused and resumed, results unaffected.
+
+Test accuracy, mean ± SD over 5 seeds; effective synaptic ops per sample:
+| variant | test acc | unseen spk | seen spk | ops |
+|---|---|---|---|---|
+| base | 71.6 ± 0.8 | 68.0 | 91.8 | 2.78M |
+| M1 | 71.8 ± 2.5 | 68.3 | 91.0 | 2.43M |
+| M2 | 73.1 ± 0.4 | 70.1 | 89.5 | 3.17M |
+| M3 | 71.7 ± 1.5 | 68.6 | 89.1 | 2.74M |
+| M1+M2 | 76.2 ± 2.8 | 73.3 | 92.3 | 2.78M |
+| M1+M3 | 72.9 ± 1.3 | 69.6 | 91.6 | 2.47M |
+| M2+M3 | 72.9 ± 2.3 | 69.9 | 89.5 | 3.13M |
+| M1+M2+M3 | 75.4 ± 5.4 | 72.8 | 89.6 | 2.81M |
+| M1P (placebo) | 70.9 | 67.5 | - | 2.46M |
+| M3P (placebo) | 71.0 | 67.4 | - | 2.76M |
+| M1P+M2 (control, added after the grid) | 74.0 ± 2.6 | 71.2 | - | 2.98M |
+
+Factorial (test points, Holm over 7 effects): M1 +1.7 (p 0.105), M2 +2.4 (p 0.64), M3 +0.1, M1xM2 +2.1,
+others ~0; no effect significant after correction. Ops: M1 -0.33M (p<0.001), M2 +0.37M (p 0.004).
+Vs base (paired t, Holm over 7): M1+M2 +4.6 acc (all 5 seeds +2.1..+7.5, p 0.059); M2 +1.5 (all 5
+seeds positive, p 0.087); M1 ops -12% (p 0.001); M2 ops +14% (p 0.007); M1+M2 ops +0.00M.
+
+Placebos:
+- M1's energy saving is NOT surprise-specific: M1P (shuffled weights) cuts ops as much (-0.32M vs
+  -0.35M; M1 vs M1P -0.03M, p 0.38). Any per-sample loss reweighting with that spread does it.
+- M3 = M3P on every metric. M3 has no measurable effect.
+- Control M1P+M2 (exploratory, designed after seeing the grid): M1+M2 vs M1P+M2 = +2.2 acc (all 5
+  seeds +0.9..+4.1, p 0.016), +2.1 on unseen speakers (p 0.031), -0.20M ops (p 0.064).
+  M1P+M2 vs M2 = +0.9 acc (p 0.49). Reading: of M1+M2's +4.6 over base, ~1.5 from M2, ~0.9 from
+  reweighting itself (not significant), ~2.2 specific to surprise.
+
+Caveats:
+- Power: the pilot's seed SD (0.8) held for base (0.8) but not for the mechanism variants (SD up to 5.4).
+  With 5 seeds only effects >~3 points survive correction.
+- The M1P+M2 control and its p-value are post hoc. Confirm on fresh seeds before claiming it.
+
+Next: confirmatory run on new seeds 6-10 for base, M2, M1+M2, M1P+M2 (20 runs, ~50 min awake), with the
+hypotheses fixed now: (1) M1+M2 > base, (2) M1+M2 > M1P+M2. Analyse the new seeds on their own.

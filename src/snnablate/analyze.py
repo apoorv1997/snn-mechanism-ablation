@@ -128,7 +128,8 @@ def main(argv=None):
         print(f"{r['effect']:<14}{r['estimate'] * scale:>10.2f}{_fmt(r['ci95'], scale)}{_fmt(r['ci95_t'], scale)}{r['p_holm']:>11.3f}")
     print(f"\n{'comparison':<22}{'mean diff':>10}{'bootstrap 95% CI':>22}{'t 95% CI':>22}{'P(a>b)':>9}")
     variants = sorted({r["variant"] for r in runs})
-    pairs = [(v, "base") for v in variants if v != "base"] + [("M1", "M1P"), ("M3", "M3P")]
+    # every variant vs base, and every placebo run vs its real counterpart (e.g. M1+M2 vs M1P+M2)
+    pairs = [(v, "base") for v in variants if v != "base"] + [(v.replace("P", ""), v) for v in variants if "P" in v]
     for a, b in pairs:
         c = paired_comparison(runs, a, b, args.metric, args.split)
         if c:
