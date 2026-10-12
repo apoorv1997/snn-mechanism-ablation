@@ -1,0 +1,75 @@
+{
+ "variant": "base",
+ "seed": 1,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 2,
+ "val": {
+  "acc": 0.25943084050297816,
+  "eff_synaptic_ops": 3365540.25,
+  "dense_ops": 75694080,
+  "hidden_spikes": 1521.0814208984375,
+  "activation_sparsity": 0.9752427935600281,
+  "energy_pj": 3028986.25
+ },
+ "test": {
+  "acc": 0.2570671378091873,
+  "eff_synaptic_ops": 4283726.0,
+  "dense_ops": 75694080,
+  "hidden_spikes": 1799.802978515625,
+  "activation_sparsity": 0.9707063436508179,
+  "energy_pj": 3855353.25,
+  "acc_seen_speakers": 0.2318840579710145,
+  "acc_unseen_speakers": 0.26159458051068263
+ },
+ "param_count": 631316,
+ "footprint_bytes": 2967652,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.8539765373399333,
+   "train_acc": 0.12204665161775771,
+   "val_acc": 0.12640635340833886,
+   "seconds": 55.04
+  },
+  {
+   "epoch": 2,
+   "train_loss": 2.532019902926087,
+   "train_acc": 0.19443190368698268,
+   "val_acc": 0.25943084050297816,
+   "seconds": 29.65
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 512,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "epochs": 2,
+  "batch_size": 128,
+  "lr": 0.001,
+  "device": "cpu",
+  "seed": 1,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

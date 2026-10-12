@@ -1,0 +1,163 @@
+{
+ "variant": "M1P",
+ "seed": 1,
+ "m1": true,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": true,
+ "m3_placebo": false,
+ "best_epoch": 9,
+ "val": {
+  "acc": 0.5909993381866314,
+  "eff_synaptic_ops": 2172785.75,
+  "dense_ops": 29982720,
+  "hidden_spikes": 3241.387939453125,
+  "activation_sparsity": 0.8944860696792603,
+  "energy_pj": 1955507.125
+ },
+ "test": {
+  "acc": 0.6651943462897526,
+  "eff_synaptic_ops": 2507858.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 3060.6630859375,
+  "activation_sparsity": 0.9003690481185913,
+  "energy_pj": 2257072.25,
+  "acc_seen_speakers": 0.8463768115942029,
+  "acc_unseen_speakers": 0.6326211568525274
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.5322892400355514,
+   "train_acc": 0.19744168547780286,
+   "val_acc": 0.25347452018530775,
+   "grad_norm_median": 34.09294509887695,
+   "grad_norm_max": 71.50196838378906,
+   "rec_gain": 0.2500000596046448,
+   "seconds": 8.16
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.7280417198700686,
+   "train_acc": 0.4288939051918736,
+   "val_acc": 0.4937127729980146,
+   "grad_norm_median": 38.553985595703125,
+   "grad_norm_max": 121.10700988769531,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 7.86
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.3320532212677174,
+   "train_acc": 0.5841986455981941,
+   "val_acc": 0.5162144275314361,
+   "grad_norm_median": 35.67560386657715,
+   "grad_norm_max": 86.474609375,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 7.64
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.1206343966735943,
+   "train_acc": 0.6570353649360421,
+   "val_acc": 0.5625413633355394,
+   "grad_norm_median": 40.38381576538086,
+   "grad_norm_max": 82.57630157470703,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 7.57
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.9928301508844661,
+   "train_acc": 0.6949586155003762,
+   "val_acc": 0.5486432825943084,
+   "grad_norm_median": 47.687944412231445,
+   "grad_norm_max": 109.55269622802734,
+   "rec_gain": 0.2500002384185791,
+   "seconds": 7.56
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.8706535273247684,
+   "train_acc": 0.7416102332580888,
+   "val_acc": 0.5175380542686963,
+   "grad_norm_median": 35.03483200073242,
+   "grad_norm_max": 74.12928771972656,
+   "rec_gain": 0.2500002682209015,
+   "seconds": 7.17
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.7778592777575112,
+   "train_acc": 0.764484574868322,
+   "val_acc": 0.5539377895433488,
+   "grad_norm_median": 43.174251556396484,
+   "grad_norm_max": 114.72917175292969,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 7.27
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.6716619475790214,
+   "train_acc": 0.7987960872836719,
+   "val_acc": 0.5175380542686963,
+   "grad_norm_median": 31.015191078186035,
+   "grad_norm_max": 69.41903686523438,
+   "rec_gain": 0.25000032782554626,
+   "seconds": 7.99
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.6630511249789086,
+   "train_acc": 0.8064710308502634,
+   "val_acc": 0.5909993381866314,
+   "grad_norm_median": 29.550874710083008,
+   "grad_norm_max": 85.1935806274414,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 7.53
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.5793794120497233,
+   "train_acc": 0.8267870579382994,
+   "val_acc": 0.5301125082726671,
+   "grad_norm_median": 39.831241607666016,
+   "grad_norm_max": 93.37360382080078,
+   "rec_gain": 0.2500002980232239,
+   "seconds": 7.3
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.25,
+  "epochs": 10,
+  "batch_size": 128,
+  "lr": 0.001,
+  "rec_lr_scale": 1.0,
+  "device": "cpu",
+  "seed": 1,
+  "m1": true,
+  "m1_placebo": true,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

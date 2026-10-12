@@ -1,0 +1,163 @@
+{
+ "variant": "M2",
+ "seed": 101,
+ "m1": false,
+ "m2": true,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 9,
+ "val": {
+  "acc": 0.6922567835870285,
+  "eff_synaptic_ops": 3159967.0,
+  "dense_ops": 29982720,
+  "hidden_spikes": 6818.13232421875,
+  "activation_sparsity": 0.7780556082725525,
+  "energy_pj": 2843970.25
+ },
+ "test": {
+  "acc": 0.7146643109540636,
+  "eff_synaptic_ops": 3666365.5,
+  "dense_ops": 29982720,
+  "hidden_spikes": 7258.15283203125,
+  "activation_sparsity": 0.7637320160865784,
+  "energy_pj": 3299728.75,
+  "acc_seen_speakers": 0.7478260869565218,
+  "acc_unseen_speakers": 0.7087024491922876
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1400932,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.4932511688086034,
+   "train_acc": 0.21670428893905191,
+   "val_acc": 0.3388484447385837,
+   "grad_norm_median": 22.074153900146484,
+   "grad_norm_max": 126.15606689453125,
+   "rec_gain": 0.2500000596046448,
+   "seconds": 8.4
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.70698394872265,
+   "train_acc": 0.4510158013544018,
+   "val_acc": 0.41760423560555926,
+   "grad_norm_median": 126.36216354370117,
+   "grad_norm_max": 617.152587890625,
+   "rec_gain": 0.25000008940696716,
+   "seconds": 8.06
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.4471989264606622,
+   "train_acc": 0.5321294206170053,
+   "val_acc": 0.4990072799470549,
+   "grad_norm_median": 210.48674774169922,
+   "grad_norm_max": 518.142822265625,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 7.93
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.3327522463687296,
+   "train_acc": 0.564635063957863,
+   "val_acc": 0.5486432825943084,
+   "grad_norm_median": 105.17584228515625,
+   "grad_norm_max": 409.063232421875,
+   "rec_gain": 0.25000014901161194,
+   "seconds": 8.65
+  },
+  {
+   "epoch": 5,
+   "train_loss": 1.1500383104212397,
+   "train_acc": 0.6430398796087283,
+   "val_acc": 0.6048974189278623,
+   "grad_norm_median": 104.1270980834961,
+   "grad_norm_max": 320.950439453125,
+   "rec_gain": 0.25000011920928955,
+   "seconds": 8.41
+  },
+  {
+   "epoch": 6,
+   "train_loss": 1.1226746103295355,
+   "train_acc": 0.635966892400301,
+   "val_acc": 0.5585704831237591,
+   "grad_norm_median": 133.80043029785156,
+   "grad_norm_max": 357.4402770996094,
+   "rec_gain": 0.25000008940696716,
+   "seconds": 8.02
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.970241252850374,
+   "train_acc": 0.7077501881113619,
+   "val_acc": 0.5982792852415619,
+   "grad_norm_median": 68.46246337890625,
+   "grad_norm_max": 263.79315185546875,
+   "rec_gain": 0.25000014901161194,
+   "seconds": 7.68
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.9043092202297093,
+   "train_acc": 0.7223476297968398,
+   "val_acc": 0.6181336863004633,
+   "grad_norm_median": 91.48995208740234,
+   "grad_norm_max": 198.22726440429688,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 7.57
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.8149916763050921,
+   "train_acc": 0.7562076749435666,
+   "val_acc": 0.6922567835870285,
+   "grad_norm_median": 102.87091827392578,
+   "grad_norm_max": 270.8295593261719,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 7.66
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.7273695063286029,
+   "train_acc": 0.7844996237772761,
+   "val_acc": 0.6386499007279947,
+   "grad_norm_median": 52.19102478027344,
+   "grad_norm_max": 87.39281463623047,
+   "rec_gain": 0.2500002384185791,
+   "seconds": 7.58
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.25,
+  "epochs": 10,
+  "batch_size": 128,
+  "lr": 0.001,
+  "rec_lr_scale": 1.0,
+  "device": "cpu",
+  "seed": 101,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": true,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 2.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

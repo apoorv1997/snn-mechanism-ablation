@@ -1,0 +1,163 @@
+{
+ "variant": "base",
+ "seed": 3,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 8,
+ "val": {
+  "acc": 0.600926538716082,
+  "eff_synaptic_ops": 2055850.75,
+  "dense_ops": 29982720,
+  "hidden_spikes": 2817.710693359375,
+  "activation_sparsity": 0.9082776308059692,
+  "energy_pj": 1850265.625
+ },
+ "test": {
+  "acc": 0.6700530035335689,
+  "eff_synaptic_ops": 2470611.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 2925.709716796875,
+  "activation_sparsity": 0.9047620296478271,
+  "energy_pj": 2223550.0,
+  "acc_seen_speakers": 0.8521739130434782,
+  "acc_unseen_speakers": 0.6373110995310057
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.4785984489054855,
+   "train_acc": 0.22046651617757712,
+   "val_acc": 0.3633355393778954,
+   "grad_norm_median": 17.827567100524902,
+   "grad_norm_max": 31.651935577392578,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 10.92
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.6602191513691567,
+   "train_acc": 0.46997742663656883,
+   "val_acc": 0.5168762409000662,
+   "grad_norm_median": 19.313374519348145,
+   "grad_norm_max": 27.967851638793945,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 11.69
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.2683312608928408,
+   "train_acc": 0.6176072234762979,
+   "val_acc": 0.5651886168100596,
+   "grad_norm_median": 20.160558700561523,
+   "grad_norm_max": 26.73813819885254,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 11.68
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.0211802184178114,
+   "train_acc": 0.7044394281414598,
+   "val_acc": 0.528788881535407,
+   "grad_norm_median": 17.13012981414795,
+   "grad_norm_max": 23.929889678955078,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.11
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.8636157710808753,
+   "train_acc": 0.7625282167042889,
+   "val_acc": 0.5817339510258107,
+   "grad_norm_median": 18.11580181121826,
+   "grad_norm_max": 26.85913848876953,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 11.87
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.7464604487178736,
+   "train_acc": 0.7921745673438676,
+   "val_acc": 0.5771012574454004,
+   "grad_norm_median": 17.305895805358887,
+   "grad_norm_max": 27.599361419677734,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.17
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.6431802487714207,
+   "train_acc": 0.8189616252821671,
+   "val_acc": 0.5823957643944407,
+   "grad_norm_median": 16.527917861938477,
+   "grad_norm_max": 26.99163246154785,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.08
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.5681701880366036,
+   "train_acc": 0.8431903686982694,
+   "val_acc": 0.600926538716082,
+   "grad_norm_median": 15.147765159606934,
+   "grad_norm_max": 22.742515563964844,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.2
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.4927665991967921,
+   "train_acc": 0.8678705793829947,
+   "val_acc": 0.5982792852415619,
+   "grad_norm_median": 15.06305456161499,
+   "grad_norm_max": 21.62122344970703,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.13
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.4369064521619124,
+   "train_acc": 0.8874341610233258,
+   "val_acc": 0.5737921906022502,
+   "grad_norm_median": 13.368536472320557,
+   "grad_norm_max": 21.13210105895996,
+   "rec_gain": 0.11504094302654266,
+   "seconds": 12.7
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.0,
+  "epochs": 10,
+  "batch_size": 128,
+  "lr": 0.001,
+  "rec_lr_scale": 0.0,
+  "device": "cpu",
+  "seed": 3,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

@@ -1,0 +1,163 @@
+{
+ "variant": "M3",
+ "seed": 101,
+ "m1": false,
+ "m2": false,
+ "m3": true,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 8,
+ "val": {
+  "acc": 0.6538716082064858,
+  "eff_synaptic_ops": 2423427.75,
+  "dense_ops": 29982720,
+  "hidden_spikes": 4149.5107421875,
+  "activation_sparsity": 0.8649247884750366,
+  "energy_pj": 2181085.0
+ },
+ "test": {
+  "acc": 0.7000883392226148,
+  "eff_synaptic_ops": 2777312.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 4036.945556640625,
+  "activation_sparsity": 0.8685890436172485,
+  "energy_pj": 2499581.0,
+  "acc_seen_speakers": 0.8028985507246377,
+  "acc_unseen_speakers": 0.6816050026055237
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.358964839602342,
+   "train_acc": 0.24755455229495862,
+   "val_acc": 0.41495698213103904,
+   "grad_norm_median": 36.20889854431152,
+   "grad_norm_max": 105.5372085571289,
+   "rec_gain": 0.25000008940696716,
+   "seconds": 5.45
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.560971436274509,
+   "train_acc": 0.48999247554552294,
+   "val_acc": 0.5274652547981469,
+   "grad_norm_median": 42.49029350280762,
+   "grad_norm_max": 91.08223724365234,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.19
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.247005582268387,
+   "train_acc": 0.6045146726862303,
+   "val_acc": 0.5393778954334878,
+   "grad_norm_median": 35.446250915527344,
+   "grad_norm_max": 111.02191925048828,
+   "rec_gain": 0.2500002384185791,
+   "seconds": 5.04
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.074361148303931,
+   "train_acc": 0.6677200902934537,
+   "val_acc": 0.5559232296492389,
+   "grad_norm_median": 37.162893295288086,
+   "grad_norm_max": 108.17124938964844,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.02
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.8962460649201887,
+   "train_acc": 0.7337848006019564,
+   "val_acc": 0.5579086697551291,
+   "grad_norm_median": 35.44610595703125,
+   "grad_norm_max": 73.84593963623047,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.12
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.8083837333256539,
+   "train_acc": 0.7595184349134688,
+   "val_acc": 0.6353408338848445,
+   "grad_norm_median": 38.672183990478516,
+   "grad_norm_max": 75.2435073852539,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.09
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.7148359040733205,
+   "train_acc": 0.7852520692249811,
+   "val_acc": 0.5737921906022502,
+   "grad_norm_median": 32.18157196044922,
+   "grad_norm_max": 57.226287841796875,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 5.16
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.6187130904897341,
+   "train_acc": 0.8194130925507901,
+   "val_acc": 0.6538716082064858,
+   "grad_norm_median": 27.821633338928223,
+   "grad_norm_max": 62.5338249206543,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.14
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.5523174770798694,
+   "train_acc": 0.8433408577878104,
+   "val_acc": 0.6128391793514228,
+   "grad_norm_median": 31.681303024291992,
+   "grad_norm_max": 79.81584167480469,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 5.25
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.4997696842530152,
+   "train_acc": 0.8632054176072235,
+   "val_acc": 0.6373262739907346,
+   "grad_norm_median": 22.6477632522583,
+   "grad_norm_max": 52.914794921875,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 5.22
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.25,
+  "epochs": 10,
+  "batch_size": 128,
+  "lr": 0.001,
+  "rec_lr_scale": 1.0,
+  "device": "cpu",
+  "seed": 101,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": true,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 1.0
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "variant": "M1+M2+M3",
+ "seed": 1,
+ "m1": true,
+ "m2": true,
+ "m3": true,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 1,
+ "val": {
+  "acc": 0.0628722700198544,
+  "eff_synaptic_ops": 2297896.75,
+  "dense_ops": 29982720,
+  "hidden_spikes": 3694.68896484375,
+  "activation_sparsity": 0.8797301650047302,
+  "energy_pj": 2068107.0
+ },
+ "test": {
+  "acc": 0.046819787985865724,
+  "eff_synaptic_ops": 2974939.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 4752.9853515625,
+  "activation_sparsity": 0.8452804088592529,
+  "energy_pj": 2677445.25,
+  "acc_seen_speakers": 0.0463768115942029,
+  "acc_unseen_speakers": 0.04689942678478374
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1400932,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 3.3563581857401417,
+   "train_acc": 0.044845748683220464,
+   "val_acc": 0.0628722700198544,
+   "seconds": 20.73
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "epochs": 1,
+  "batch_size": 128,
+  "lr": 0.001,
+  "device": "cpu",
+  "seed": 1,
+  "m1": true,
+  "m1_placebo": false,
+  "m2": true,
+  "m3": true,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

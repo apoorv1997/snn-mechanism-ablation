@@ -1,0 +1,95 @@
+{
+ "variant": "base",
+ "seed": 1,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 5,
+ "val": {
+  "acc": 0.20251489080079418,
+  "eff_synaptic_ops": 4267143.0,
+  "dense_ops": 29982720,
+  "hidden_spikes": 10829.6396484375,
+  "activation_sparsity": 0.6474726796150208,
+  "energy_pj": 3840428.5
+ },
+ "test": {
+  "acc": 0.16740282685512367,
+  "eff_synaptic_ops": 4652628.0,
+  "dense_ops": 29982720,
+  "hidden_spikes": 10831.5693359375,
+  "activation_sparsity": 0.6474098563194275,
+  "energy_pj": 4187365.0,
+  "acc_seen_speakers": 0.1246376811594203,
+  "acc_unseen_speakers": 0.1750911933298593
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 3.1294002953824287,
+   "train_acc": 0.06350639578630549,
+   "val_acc": 0.04765056254136334,
+   "seconds": 14.1
+  },
+  {
+   "epoch": 2,
+   "train_loss": 3.2495875427111187,
+   "train_acc": 0.0836719337848006,
+   "val_acc": 0.11184645929847783,
+   "seconds": 14.7
+  },
+  {
+   "epoch": 3,
+   "train_loss": 2.800229435096207,
+   "train_acc": 0.1146726862302483,
+   "val_acc": 0.12045003309066843,
+   "seconds": 14.52
+  },
+  {
+   "epoch": 4,
+   "train_loss": 2.6740826850730373,
+   "train_acc": 0.14762979683972913,
+   "val_acc": 0.11383189940436797,
+   "seconds": 12.37
+  },
+  {
+   "epoch": 5,
+   "train_loss": 2.5868737930817387,
+   "train_acc": 0.16613995485327313,
+   "val_acc": 0.20251489080079418,
+   "seconds": 14.19
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "epochs": 5,
+  "batch_size": 128,
+  "lr": 0.001,
+  "device": "cpu",
+  "seed": 1,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

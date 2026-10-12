@@ -1,0 +1,75 @@
+{
+ "variant": "base",
+ "seed": 1,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 2,
+ "val": {
+  "acc": 0.11317008603573792,
+  "eff_synaptic_ops": 1863286.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 2120.01318359375,
+  "activation_sparsity": 0.930989146232605,
+  "energy_pj": 1676957.625
+ },
+ "test": {
+  "acc": 0.09628975265017668,
+  "eff_synaptic_ops": 2317915.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 2372.464111328125,
+  "activation_sparsity": 0.9227713346481323,
+  "energy_pj": 2086123.625,
+  "acc_seen_speakers": 0.08985507246376812,
+  "acc_unseen_speakers": 0.09744658676393955
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 3.2476154407762423,
+   "train_acc": 0.05056433408577878,
+   "val_acc": 0.07346128391793515,
+   "seconds": 17.41
+  },
+  {
+   "epoch": 2,
+   "train_loss": 2.9674731400965566,
+   "train_acc": 0.10564334085778782,
+   "val_acc": 0.11317008603573792,
+   "seconds": 16.96
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "max",
+  "rec_init_scale": 1.0,
+  "epochs": 2,
+  "batch_size": 128,
+  "lr": 0.001,
+  "device": "cpu",
+  "seed": 1,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 2.0
+ }
+}

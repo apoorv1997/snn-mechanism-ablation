@@ -1,0 +1,163 @@
+{
+ "variant": "base",
+ "seed": 101,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "best_epoch": 8,
+ "val": {
+  "acc": 0.6293845135671741,
+  "eff_synaptic_ops": 2329510.5,
+  "dense_ops": 29982720,
+  "hidden_spikes": 3809.231689453125,
+  "activation_sparsity": 0.8760015964508057,
+  "energy_pj": 2096559.375
+ },
+ "test": {
+  "acc": 0.6943462897526502,
+  "eff_synaptic_ops": 2689300.25,
+  "dense_ops": 29982720,
+  "hidden_spikes": 3718.062255859375,
+  "activation_sparsity": 0.8789693117141724,
+  "energy_pj": 2420370.25,
+  "acc_seen_speakers": 0.8028985507246377,
+  "acc_unseen_speakers": 0.6748306409588327
+ },
+ "param_count": 250132,
+ "footprint_bytes": 1221732,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.3615267238193565,
+   "train_acc": 0.24228743416102333,
+   "val_acc": 0.3487756452680344,
+   "grad_norm_median": 38.81246566772461,
+   "grad_norm_max": 119.4881820678711,
+   "rec_gain": 0.25000014901161194,
+   "seconds": 5.96
+  },
+  {
+   "epoch": 2,
+   "train_loss": 1.5827521113904461,
+   "train_acc": 0.47554552294958613,
+   "val_acc": 0.4619457313037723,
+   "grad_norm_median": 48.52727699279785,
+   "grad_norm_max": 183.95370483398438,
+   "rec_gain": 0.2500002384185791,
+   "seconds": 5.54
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.2731014428415004,
+   "train_acc": 0.5896162528216704,
+   "val_acc": 0.5168762409000662,
+   "grad_norm_median": 40.273611068725586,
+   "grad_norm_max": 104.65696716308594,
+   "rec_gain": 0.25000014901161194,
+   "seconds": 5.88
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.0833243369159167,
+   "train_acc": 0.6663656884875846,
+   "val_acc": 0.5215089344804765,
+   "grad_norm_median": 40.841718673706055,
+   "grad_norm_max": 99.67713165283203,
+   "rec_gain": 0.2500002980232239,
+   "seconds": 5.76
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.9228834479979952,
+   "train_acc": 0.7243039879608728,
+   "val_acc": 0.5704831237590999,
+   "grad_norm_median": 44.05776786804199,
+   "grad_norm_max": 173.15457153320312,
+   "rec_gain": 0.25000032782554626,
+   "seconds": 5.34
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.8461343930842197,
+   "train_acc": 0.7426636568848759,
+   "val_acc": 0.614162806088683,
+   "grad_norm_median": 40.11286544799805,
+   "grad_norm_max": 129.31820678710938,
+   "rec_gain": 0.2500002086162567,
+   "seconds": 5.16
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.7304211564849785,
+   "train_acc": 0.7840481565086531,
+   "val_acc": 0.5506287227001986,
+   "grad_norm_median": 35.251220703125,
+   "grad_norm_max": 60.097354888916016,
+   "rec_gain": 0.2500002384185791,
+   "seconds": 5.29
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.6522179758485948,
+   "train_acc": 0.8037622272385252,
+   "val_acc": 0.6293845135671741,
+   "grad_norm_median": 33.299509048461914,
+   "grad_norm_max": 75.60914611816406,
+   "rec_gain": 0.25000011920928955,
+   "seconds": 5.17
+  },
+  {
+   "epoch": 9,
+   "train_loss": 0.5893649257512089,
+   "train_acc": 0.8334085778781039,
+   "val_acc": 0.5823957643944407,
+   "grad_norm_median": 31.225460052490234,
+   "grad_norm_max": 103.98829650878906,
+   "rec_gain": 0.25000014901161194,
+   "seconds": 5.2
+  },
+  {
+   "epoch": 10,
+   "train_loss": 0.5480671565904036,
+   "train_acc": 0.8451467268623025,
+   "val_acc": 0.6055592322964924,
+   "grad_norm_median": 26.756620407104492,
+   "grad_norm_max": 57.17751693725586,
+   "rec_gain": 0.2500001788139343,
+   "seconds": 5.15
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 256,
+  "beta": 0.95,
+  "readout": "mean",
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.25,
+  "epochs": 10,
+  "batch_size": 128,
+  "lr": 0.001,
+  "rec_lr_scale": 1.0,
+  "device": "cpu",
+  "seed": 101,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 1.0
+ }
+}

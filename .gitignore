@@ -4,9 +4,12 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 
-# data and results are large and reproducible: never commit them
+# the dataset is large and downloadable: never commit it
 data/
-results/
+# results: keep every run's JSON (the data behind the tables and figures); skip logs and scratch
+results/**
+!results/**/
+!results/**/*.json
 *.pt
 *.npz
 
