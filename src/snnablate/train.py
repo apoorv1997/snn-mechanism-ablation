@@ -46,6 +46,8 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             if cfg.m1:
                 per_sample = per_sample * surprise_weights(logits, y, cfg.m1_placebo, placebo_gen)
             loss = per_sample.mean()
+            if cfg.spike_reg:
+                loss = loss + cfg.spike_reg_strength * st["spike_rate"]
             opt.zero_grad()
             loss.backward()
             norms.append(torch.nn.utils.get_total_norm([p.grad for p in model.parameters() if p.grad is not None]).item())
@@ -73,13 +75,16 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
         if val_acc > best[0]:
             best = (val_acc, copy.deepcopy(model.state_dict()), epoch)
 
-    model.load_state_dict(best[1])
     seen = sorted(set(train.speakers.tolist()))
+    test_last = evaluate(model, test, device=cfg.device, seen_speakers=seen)  # final-epoch weights
+    model.load_state_dict(best[1])
     result = {
         "variant": cfg.variant, "seed": cfg.seed,
         "m1": cfg.m1, "m2": cfg.m2, "m3": cfg.m3, "m1_placebo": cfg.m1_placebo, "m3_placebo": cfg.m3_placebo,
+        "spike_reg": cfg.spike_reg,
         "best_epoch": best[2], "val": evaluate(model, val, device=cfg.device),
         "test": evaluate(model, test, device=cfg.device, seen_speakers=seen),
+        "test_last": test_last,
         "param_count": model.param_count(), "footprint_bytes": footprint_bytes(model),
         "history": history, "config": dataclasses.asdict(cfg),
     }

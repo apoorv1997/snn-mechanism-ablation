@@ -52,17 +52,20 @@ class SNN(nn.Module):
             w_sat = self.fc_in.weight * self.branch
         agg = torch.full_like(out_mem, -torch.inf) if self.readout == "max" else torch.zeros_like(out_mem)
         hidden_spikes = torch.zeros(b, h, device=x.device)
+        spike_sum = torch.zeros((), device=x.device)  # keeps its gradient, for the SR penalty
         for t in range(t_steps):
             cur = self.input_current(x[:, t], w_lin, w_sat) + self.fc_rec(spk)
             spk, mem = self.lif(cur, mem)
             out_mem = self.beta * out_mem + self.fc_out(spk)
             agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
             hidden_spikes = hidden_spikes + spk.detach()
+            spike_sum = spike_sum + spk.sum()
         logits = agg if self.readout == "max" else agg / t_steps
         stats = {
             "input_spikes": x.detach().sum(dim=(1, 2)),   # [batch]
             "hidden_spikes": hidden_spikes,              # [batch, hidden], counts over time
             "n_steps": t_steps,
+            "spike_rate": spike_sum / (b * h * t_steps),  # mean firing probability, differentiable
         }
         return logits, stats
 

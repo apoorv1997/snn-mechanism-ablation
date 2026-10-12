@@ -59,3 +59,11 @@ def test_cap_recurrent_gain_leaves_small_matrix_alone():
     before = m.fc_rec.weight.clone()
     m.cap_recurrent_gain(0.5)
     assert torch.equal(m.fc_rec.weight, before)
+
+
+def test_spike_rate_is_mean_firing_and_trainable():
+    x = (torch.rand(3, 10, 700) < 0.05).float()
+    _, stats = SNN(small())(x)
+    assert stats["spike_rate"].requires_grad
+    expected = stats["hidden_spikes"].sum() / (3 * 16 * 10)
+    assert torch.isclose(stats["spike_rate"].detach(), expected)

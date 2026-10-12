@@ -33,14 +33,15 @@ def tiny_shd(tmp_path):
     return tmp_path
 
 
-@pytest.mark.parametrize("variant", ["base", "M1", "M2", "M3", "M1+M2+M3", "M1P", "M3P"])
+@pytest.mark.parametrize("variant", ["base", "M1", "M2", "M3", "M1+M2+M3", "M1P", "M3P", "M2+SR"])
 def test_run_end_to_end(tiny_shd, tmp_path, variant):
-    cfg = load_config(None, variant, [f"data_dir={tiny_shd}", "hidden=8", "epochs=2", "batch_size=8", "seed=3"])
+    cfg = load_config(None, variant, [f"data_dir={tiny_shd}", "hidden=8", "epochs=2", "batch_size=8", "seed=3",
+                                      "spike_reg_strength=1.0"])
     res = run(cfg, tmp_path / "runs", log=lambda *_: None)
     saved = json.loads((tmp_path / "runs" / f"{variant}_s3.json").read_text())
     assert saved["variant"] == variant and len(saved["history"]) == 2
     for key in ("acc", "eff_synaptic_ops", "activation_sparsity", "acc_unseen_speakers"):
-        assert key in res["test"]
+        assert key in res["test"] and key in res["test_last"]
     assert 0 <= res["test"]["activation_sparsity"] <= 1
     if "M3" in variant:
         assert all(0 < e["gate_min"] <= 1 <= e["gate_max"] for e in saved["history"])

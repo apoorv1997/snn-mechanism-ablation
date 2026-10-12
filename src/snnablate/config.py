@@ -8,7 +8,8 @@ from pathlib import Path
 import yaml
 
 # Variant tokens. "P" marks a placebo control (see mechanisms.py).
-TOKENS = {"M1", "M2", "M3", "M1P", "M3P"}
+# SR is not a mechanism: a firing-rate penalty used as a control for M1's effect on activity.
+TOKENS = {"M1", "M2", "M3", "M1P", "M3P", "SR"}
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Config:
     m2: bool = False
     m3: bool = False
     m3_placebo: bool = False
+    spike_reg: bool = False
     # mechanism settings
     m2_branch_frac: float = 0.5
     m2_saturation: float = 1.0
@@ -44,6 +46,8 @@ class Config:
     m3_tau_steps: float = 100.0
     m3_direction: int = 1
     m3_gain: float = 2.0
+    # SR: loss += spike_reg_strength * mean firing probability of the hidden neurons
+    spike_reg_strength: float = 0.0
 
     @property
     def n_bins(self) -> int:
@@ -59,6 +63,8 @@ class Config:
             parts.append("M2")
         if self.m3:
             parts.append("M3P" if self.m3_placebo else "M3")
+        if self.spike_reg:
+            parts.append("SR")
         return "+".join(parts) or "base"
 
 
@@ -70,6 +76,9 @@ def parse_variant(spec: str) -> dict:
     for tok in spec.upper().split("+"):
         if tok not in TOKENS:
             raise ValueError(f"unknown mechanism {tok!r}; use base or a '+'-joined subset of {sorted(TOKENS)}")
+        if tok == "SR":
+            flags["spike_reg"] = True
+            continue
         mech = tok[:2].lower()
         flags[mech] = True
         if tok.endswith("P"):

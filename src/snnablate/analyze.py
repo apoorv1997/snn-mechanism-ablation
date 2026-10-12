@@ -39,7 +39,7 @@ def per_seed_effects(runs: list[dict], metric: str, split: str = "test") -> dict
     """{seed: {effect: estimate}} for seeds that have all 8 factorial variants (placebos ignored)."""
     cells: dict[int, dict[tuple, float]] = {}
     for r in runs:
-        if r.get("m1_placebo") or r.get("m3_placebo"):
+        if r.get("m1_placebo") or r.get("m3_placebo") or r.get("spike_reg"):
             continue
         cells.setdefault(r["seed"], {})[tuple(int(r[m]) for m in MECHS)] = value(r, metric, split)
     out = {}

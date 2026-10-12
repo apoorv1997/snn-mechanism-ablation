@@ -1,0 +1,15 @@
+# SR pre-sweep: rough range of spike_reg_strength. 5 epochs, one tuning seed; compares hidden
+# activity of M2+SR with M2 and M1+M2. Run with:
+# python -m snnablate.tune --tune configs/sr_presweep.yaml --out results/sr_presweep --workers 6
+seeds: [101]
+epochs: 5
+search:
+  M2:
+    - {}
+  M1+M2:
+    - {}
+  M2+SR:
+    - {spike_reg_strength: 0.3}
+    - {spike_reg_strength: 1.0}
+    - {spike_reg_strength: 3.0}
+    - {spike_reg_strength: 10.0}

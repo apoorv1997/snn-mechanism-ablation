@@ -43,6 +43,12 @@ def test_placebos_are_excluded_from_the_factorial():
     assert with_p[1].keys() == without[1].keys()
 
 
+def test_spike_reg_runs_are_excluded_from_the_factorial():
+    runs = synthetic_runs(placebos=False)
+    extra = {"variant": "M2+SR", "seed": 1, "m1": 0, "m2": 1, "m3": 0, "spike_reg": True, "test": {"acc": 0.0}}
+    assert per_seed_effects(runs + [extra], "acc") == per_seed_effects(runs, "acc")
+
+
 def test_paired_comparison_vs_baseline_and_placebo():
     runs = synthetic_runs()
     c = paired_comparison(runs, "M2", "base")
