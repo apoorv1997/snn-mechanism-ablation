@@ -67,6 +67,9 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             f"train {hits / n:.3f}  val {val_acc:.3f}  grad norm {np.median(norms):.2f} / max {max(norms):.1f}  "
             f"rec gain {model.recurrent_gain():.2f}  "
             f"({time.time() - t0:.1f}s)")
+        if gate:  # how far apart the clusters' learning rates are at the end of the epoch
+            g = gate.gates()
+            history[-1].update({"gate_min": float(g.min()), "gate_max": float(g.max())})
         if val_acc > best[0]:
             best = (val_acc, copy.deepcopy(model.state_dict()), epoch)
 

@@ -1,0 +1,12 @@
+# M3 check: does a stronger astrocyte gate change anything? Gain 1.0 is the tuned setting.
+# Run with: python -m snnablate.tune --tune configs/m3check.yaml --out results/m3check --workers 4
+seeds: [101, 102, 103]
+epochs: 10
+search:
+  base:
+    - {}
+  M3:
+    - {m3_gain: 1.0}
+    - {m3_gain: 4.0}
+    - {m3_gain: 8.0}
+    - {m3_direction: -1, m3_gain: 4.0}

@@ -42,6 +42,8 @@ def test_run_end_to_end(tiny_shd, tmp_path, variant):
     for key in ("acc", "eff_synaptic_ops", "activation_sparsity", "acc_unseen_speakers"):
         assert key in res["test"]
     assert 0 <= res["test"]["activation_sparsity"] <= 1
+    if "M3" in variant:
+        assert all(0 < e["gate_min"] <= 1 <= e["gate_max"] for e in saved["history"])
 
 
 def test_same_seed_same_result(tiny_shd, tmp_path):
