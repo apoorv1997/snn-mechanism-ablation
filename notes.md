@@ -214,3 +214,13 @@ Pooled seeds 1-10 (descriptive only; seeds 1-5 were the discovery set):
 
 Seeds needed (approx., normal approximation, 80% power, alpha 0.025): M1+M2 vs base (effect ~2.5,
 SD of differences ~2.7) ~12 seeds; M1+M2 vs M1P+M2 (effect ~1.5, SD ~2.5) ~26 seeds.
+
+## 2026-10-12: pre-registration, second confirmatory run (written before any run started)
+
+Hypothesis: M1+M2 has higher test accuracy than base.
+Data: fresh seeds 11-22 only (12 seeds), variants base and M1+M2, current configs/base.yaml, 50 epochs,
+4 workers x 2 threads (python -m snnablate.grid --seeds 11 ... 22 --variants base M1+M2 --workers 4
+--out results/confirm2).
+Test: paired two-sided t-test on test accuracy (M1+M2 minus base, per seed), alpha 0.05, one test,
+no correction. Also reported: mean difference with 95% t-interval, P(improvement), seeds won.
+A failed run is rerun with the same seed; no run is dropped. Seeds 1-10 are not pooled into the test.
