@@ -38,6 +38,9 @@ python -m snnablate.grid --seeds 1 2 3 4 5 --placebos --workers 4
 
 # factorial analysis of everything in results/runs
 python -m snnablate.analyze results/runs
+
+# every results table in notes.md (markdown)
+python -m snnablate.tables
 ```
 
 Variants: `base`, any `+`-joined subset of `M1 M2 M3`, and the placebo controls `M1P`
@@ -57,6 +60,7 @@ src/snnablate/
   grid.py                all variants x seeds, in parallel
   tune.py                equal-budget tuning of each mechanism's settings (configs/tune.yaml)
   analyze.py             main effects, interactions, bootstrap + t CIs, Holm, P(improvement)
+  tables.py              markdown results tables for notes.md and reports
 tests/                   unit tests (synthetic data)
 notes.md                 running log: decisions, results, open questions
 ```
