@@ -125,3 +125,22 @@ Open (decide before the full grid):
 - M3 placebo: a fixed random cluster ranking (drawn once per seed) would match the real gate's
   persistence and spread while ignoring activity.
 - Tuning budget per mechanism (e.g. N settings x 1 seed x 10 epochs on validation) not yet fixed.
+
+## 2026-10-11: M3 placebo fixed; mechanism tuning (equal budget)
+
+M3P now uses a fixed random level per cluster (drawn once per seed): as persistent as the real gate,
+unrelated to activity. The old noise-driven placebo rotated its slow clusters.
+
+Tuning: 4 settings each for M2 and M3, seeds 101-102, 10 epochs, score = mean val over the last 5
+epochs (python -m snnablate.tune). Test accuracy not read.
+| M2 saturation | val (seeds 101 / 102) |      | M3 direction, gain | val (101 / 102) |
+|---|---|---|---|---|
+| 0.25 | 59.8 (58.9 / 60.6) | | +1, 1.0 | 62.4 (62.3 / 62.5) |
+| 0.5  | 63.1 (59.8 / 66.3) | | +1, 2.0 | 61.2 (60.1 / 62.4) |
+| 1.0  | 63.8 (61.8 / 65.9) | | -1, 1.0 | 61.7 (62.9 / 60.5) |
+| 2.0  | 61.4 (62.1 / 60.7) | | -1, 2.0 | 59.5 (57.4 / 61.6) |
+Picked by the rule (best val): M2 saturation 1.0 (unchanged), M3 direction +1 with gain 1.0 (was 2.0).
+Margins are smaller than the per-seed spread (up to 6.5 points), so the choice is close to arbitrary
+among the top settings; the rule was fixed before the sweep. The earlier hint that direction -1 is
+better came from test accuracy on seed 1 and did not hold on validation.
+M1 has no free setting (definition chosen from 3 candidates in the pilot).
