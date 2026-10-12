@@ -14,8 +14,8 @@ FACTORIAL = ["base", "M1", "M2", "M3", "M1+M2", "M1+M3", "M2+M3", "M1+M2+M3"]
 PLACEBOS = ["M1P", "M3P"]
 
 
-def plan(seeds, placebos: bool, out: Path):
-    variants = FACTORIAL + (PLACEBOS if placebos else [])
+def plan(seeds, placebos: bool, out: Path, variants: list[str] | None = None):
+    variants = variants or FACTORIAL + (PLACEBOS if placebos else [])
     todo = [(v, s) for v, s in itertools.product(variants, seeds) if not (out / f"{v}_s{s}.json").exists()]
     return variants, todo
 
@@ -46,6 +46,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
     ap.add_argument("--placebos", action="store_true", help="also run M1P and M3P")
+    ap.add_argument("--variants", nargs="+", help="run only these variants (default: all 8, plus placebos)")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--config", default="configs/base.yaml")
     ap.add_argument("--out", default="results/runs")
@@ -54,7 +55,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     out = Path(args.out)
-    variants, todo = plan(args.seeds, args.placebos, out)
+    variants, todo = plan(args.seeds, args.placebos, out, args.variants)
     print(f"{len(variants)} variants x {len(args.seeds)} seeds; {len(todo)} runs to do")
     if args.dry_run or not todo:
         for v, s in todo:

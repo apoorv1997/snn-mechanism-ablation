@@ -55,3 +55,8 @@ def test_grid_plan_skips_finished_runs(tmp_path):
     variants, todo = plan([1, 2], placebos=True, out=tmp_path)
     assert len(variants) == 10 and ("M2", 1) not in todo and len(todo) == 19
     assert variants[:8] == FACTORIAL
+
+
+def test_grid_plan_runs_only_listed_variants(tmp_path):
+    variants, todo = plan([6, 7], placebos=False, out=tmp_path, variants=["base", "M1P+M2"])
+    assert variants == ["base", "M1P+M2"] and len(todo) == 4
