@@ -41,6 +41,9 @@ python -m snnablate.analyze results/runs
 
 # every results table in notes.md (markdown)
 python -m snnablate.tables
+
+# every report figure (PDF + PNG) into figures/
+python -m snnablate.figures
 ```
 
 Variants: `base`, any `+`-joined subset of `M1 M2 M3`, and the placebo controls `M1P`
@@ -61,6 +64,7 @@ src/snnablate/
   tune.py                equal-budget tuning of each mechanism's settings (configs/tune.yaml)
   analyze.py             main effects, interactions, bootstrap + t CIs, Holm, P(improvement)
   tables.py              markdown results tables for notes.md and reports
+  figures.py             report figures from the run files -> figures/
 tests/                   unit tests (synthetic data)
 notes.md                 running log: decisions, results, open questions
 ```

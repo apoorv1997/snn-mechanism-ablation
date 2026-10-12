@@ -605,6 +605,7 @@ Python 3.12.9, torch 2.9.0, snntorch 1.0.0, numpy 2.1.3, scipy 1.18.1, h5py 3.13
 | confirmation 2 | `python -m snnablate.grid --seeds 11 12 13 14 15 16 17 18 19 20 21 22 --variants base M1+M2 --workers 4 --out results/confirm2` | `results/confirm2/` |
 | analysis | `python -m snnablate.analyze results/runs [--metric eff_synaptic_ops] [--split val]` | stdout |
 | tables in A10 | `python -m snnablate.tables` | stdout (markdown) |
+| report figures | `python -m snnablate.figures` | `figures/*.pdf`, `figures/*.png` |
 
 Per-run logs: `results/logs/<variant>_s<seed>.log`. Diagnostics: `results/diag/`.
 

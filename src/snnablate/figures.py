@@ -1,0 +1,233 @@
+"""Report figures, drawn straight from the run files.
+
+    python -m snnablate.figures [--out figures]
+
+Writes each figure as PDF (for the report) and PNG (for slides). Colours follow the variant across
+every figure: M1+M2 blue, M1 orange, M2 aqua, base dark grey, everything else light grey.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+from .analyze import factorial_table, load_runs, t_ci
+
+INK, INK_2, MUTED, GRID, AXIS = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
+CONTEXT = "#c3c2b7"  # variants that are not the point of a figure
+COLOR = {"M1+M2": "#2a78d6", "M1": "#eb6834", "M2": "#1baf7a", "base": INK_2}
+
+plt.rcParams.update({
+    "font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+    "font.size": 9, "axes.titlesize": 10, "axes.labelsize": 9, "axes.labelcolor": INK_2,
+    "axes.edgecolor": AXIS, "axes.linewidth": 0.8, "xtick.color": MUTED, "ytick.color": MUTED,
+    "xtick.labelcolor": INK_2, "ytick.labelcolor": INK_2, "axes.spines.top": False,
+    "axes.spines.right": False, "axes.grid": False, "grid.color": GRID, "grid.linewidth": 0.6,
+    "legend.frameon": False, "figure.dpi": 100, "savefig.bbox": "tight", "lines.linewidth": 1.5,
+})
+
+
+def save(fig, out: Path, name: str) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"{name}.{ext}", dpi=200)
+    plt.close(fig)
+
+
+def by_variant(runs):
+    out = {}
+    for r in runs:
+        out.setdefault(r["variant"], {})[r["seed"]] = r
+    return out
+
+
+def paired_diffs(by, a, b, metric="acc", scale=100.0):
+    seeds = sorted(set(by.get(a, {})) & set(by.get(b, {})))
+    return np.array([(by[a][s]["test"][metric] - by[b][s]["test"][metric]) * scale for s in seeds])
+
+
+def dot_whisker_row(ax, y, values, color, show_seeds=True):
+    """Per-seed dots (small, faded), mean (large) and its 95% t-interval at height y."""
+    lo, hi = t_ci(values)
+    if show_seeds:
+        jitter = np.linspace(-0.12, 0.12, len(values))
+        ax.scatter(values, y + jitter, s=10, color=color, alpha=0.35, linewidths=0, zorder=2)
+    ax.plot([lo, hi], [y, y], color=color, linewidth=1.5, solid_capstyle="round", zorder=3)
+    ax.scatter([values.mean()], [y], s=36, color=color, edgecolors="white", linewidths=1.2, zorder=4)
+
+
+def zero_line(ax):
+    ax.axvline(0, color=AXIS, linewidth=0.8, zorder=1)
+
+
+# ----------------------------------------------------------------------------------------------
+def fig_effects(grid, out):
+    """Main effects and interactions (seeds 1-5), accuracy and synaptic ops side by side."""
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6), sharey=True)
+    for ax, (metric, scale, label) in zip(axes, [("acc", 100, "Effect on test accuracy (points)"),
+                                                  ("eff_synaptic_ops", 1e-6, "Effect on synaptic ops (millions per sample)")]):
+        rows = factorial_table(grid, metric)
+        for i, r in enumerate(rows):
+            lo, hi = (x * scale for x in r["ci95_t"])
+            ax.plot([lo, hi], [i, i], color=INK_2, linewidth=1.5, solid_capstyle="round")
+            ax.scatter([r["estimate"] * scale], [i], s=36, color=INK_2, edgecolors="white", linewidths=1.2, zorder=3)
+        zero_line(ax)
+        ax.set_xlabel(label)
+        ax.grid(axis="x")
+        ax.set_yticks(range(len(rows)), [r["effect"].replace(" x ", " × ") for r in rows])
+    axes[0].invert_yaxis()
+    axes[0].set_title("Factorial effects, seeds 1-5 (95% t-intervals)", loc="left", color=INK)
+    save(fig, out, "fig_effects")
+
+
+def fig_vs_base(grid, out):
+    """Every variant minus base, per seed (seeds 1-5); M1+M2 highlighted."""
+    by = by_variant(grid)
+    order = ["M1", "M2", "M3", "M1+M2", "M1+M3", "M2+M3", "M1+M2+M3", None, "M1P", "M3P", "M1P+M2"]
+    order = [v for v in order if v is None or v in by]  # skip variants without runs
+    fig, ax = plt.subplots(figsize=(4.8, 3.4))
+    labels, y = [], 0
+    for v in order:
+        if v is None:  # gap between mechanisms and controls
+            y += 0.6
+            continue
+        dot_whisker_row(ax, y, paired_diffs(by, v, "base"), COLOR["M1+M2"] if v == "M1+M2" else MUTED)
+        labels.append((y, v.replace("M1P", "M1 placebo").replace("M3P", "M3 placebo")))
+        y += 1
+    zero_line(ax)
+    ax.set_yticks([p for p, _ in labels], [n for _, n in labels])
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+    ax.set_xlabel("Test accuracy minus base, same seed (points)")
+    ax.set_title("Every variant against base (seeds 1-5)", loc="left", color=INK)
+    save(fig, out, "fig_vs_base")
+
+
+def fig_replication(grid, confirm, confirm2, out):
+    """M1+M2 minus base in the discovery grid and both confirmations."""
+    sets = [("Discovery grid\nseeds 1-5", grid, MUTED), ("Confirmation 1\nseeds 6-10", confirm, MUTED),
+            ("Confirmation 2, pre-registered\nseeds 11-22", confirm2, COLOR["M1+M2"])]
+    fig, ax = plt.subplots(figsize=(4.8, 2.4))
+    for i, (name, runs, color) in enumerate(sets):
+        d = paired_diffs(by_variant(runs), "M1+M2", "base")
+        dot_whisker_row(ax, i, d, color)
+        lo, hi = t_ci(d)
+        # numbers in a fixed column right of the plot, so they never sit on a seed dot
+        ax.text(1.02, i, f"{d.mean():+.1f}  [{lo:+.1f}, {hi:+.1f}]", transform=ax.get_yaxis_transform(),
+                va="center", fontsize=8, color=INK_2)
+    ax.text(1.02, -0.42, "mean  [95% t-CI]", transform=ax.get_yaxis_transform(), fontsize=8, color=MUTED)
+    zero_line(ax)
+    ax.set_yticks(range(len(sets)), [s[0] for s in sets])
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+    ax.set_xlabel("M1+M2 minus base, same seed (test accuracy points)")
+    ax.set_title("M1+M2 against base: discovery and confirmation", loc="left", color=INK)
+    save(fig, out, "fig_replication")
+
+
+def fig_acc_vs_ops(grid, out):
+    """Mean test accuracy against mean synaptic ops per variant (seeds 1-5)."""
+    by = by_variant(grid)
+    fig, ax = plt.subplots(figsize=(4.8, 3.2))
+    # label offsets in points, placed by hand so no label covers a point or another label
+    nudge = {"base": (6, -9), "M1": (6, 3), "M1P": (6, -9), "M1+M3": (6, 3), "M3": (-6, 4), "M3P": (6, -9),
+             "M2": (6, 3), "M2+M3": (-6, -9), "M1+M2": (6, 3), "M1+M2+M3": (6, -9), "M1P+M2": (-6, 5)}
+    for v in sorted(by, key=lambda v: v in ("base", "M1+M2")):
+        runs = list(by[v].values())
+        x = np.mean([r["test"]["eff_synaptic_ops"] for r in runs]) / 1e6
+        y = np.mean([r["test"]["acc"] for r in runs]) * 100
+        color = COLOR.get(v, CONTEXT) if v in ("base", "M1+M2") else CONTEXT
+        ax.scatter([x], [y], s=40, color=color, edgecolors="white", linewidths=1.2, zorder=3)
+        name = v.replace("M1P", "M1 placebo").replace("M3P", "M3 placebo")
+        dx, dy = nudge.get(v, (6, 4))
+        ax.annotate(name, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=8,
+                    ha="right" if dx < 0 else "left", color=INK if v in ("base", "M1+M2") else INK_2)
+    ax.grid(True)
+    ax.set_xlim(2.35, 3.3)
+    ax.set_ylim(70.5, 76.8)
+    ax.set_xlabel("Effective synaptic ops per test sample (millions)")
+    ax.set_ylabel("Test accuracy (%)")
+    ax.set_title("Accuracy against energy, mean of seeds 1-5", loc="left", color=INK)
+    save(fig, out, "fig_acc_vs_ops")
+
+
+def fig_learning_curves(grid, out):
+    """Validation accuracy per epoch, mean over seeds 1-5."""
+    by = by_variant(grid)
+    fig, ax = plt.subplots(figsize=(4.8, 3.0))
+    for v in ["base", "M1", "M2", "M1+M2"]:
+        curves = np.array([[e["val_acc"] for e in r["history"]] for r in by[v].values()]) * 100
+        ax.plot(np.arange(1, curves.shape[1] + 1), curves.mean(0), color=COLOR[v], linewidth=1.5, label=v)
+    ax.grid(axis="y")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Validation accuracy (%)")
+    ax.set_ylim(20, 75)
+    ax.legend(loc="lower right", ncols=2)
+    ax.set_title("Validation accuracy while training (seeds 1-5)", loc="left", color=INK)
+    save(fig, out, "fig_learning_curves")
+
+
+def fig_baseline_fix(no_fix_run, capped_run, out):
+    """Largest gradient norm per epoch without and with the recurrent gain cap (seed 1)."""
+    fig, ax = plt.subplots(figsize=(4.8, 2.8))
+    for run, name, color in [(no_fix_run, "no fix (recurrent weights learn freely)", MUTED),
+                             (capped_run, "recurrent gain capped at 0.25", INK)]:
+        h = run["history"]
+        ax.plot([e["epoch"] for e in h], [e["grad_norm_max"] for e in h], color=color, marker="o",
+                markersize=4, markeredgecolor="white", label=name)
+    ax.set_yscale("log")
+    ax.grid(axis="y")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Largest gradient norm in the epoch")
+    ax.legend(loc="center right", bbox_to_anchor=(1.0, 0.33))  # empty band between the two lines
+    ax.set_title("Exploding gradients before and after the gain cap", loc="left", color=INK)
+    save(fig, out, "fig_baseline_fix")
+
+
+def fig_m3_check(m3check_dir: Path, out):
+    """Validation accuracy (mean of last 5 epochs) minus base, for stronger M3 gates."""
+    def last5(r):
+        return np.mean([e["val_acc"] for e in r["history"][-5:]]) * 100
+
+    base = {r["seed"]: r for r in load_runs(m3check_dir / "base" / "setting0")}
+    settings = [("gain 1 (tuned)", 0), ("gain 4", 1), ("gain 8", 2), ("gain 4, reversed", 3)]
+    fig, ax = plt.subplots(figsize=(4.8, 2.4))
+    for i, (name, k) in enumerate(settings):
+        runs = {r["seed"]: r for r in load_runs(m3check_dir / "M3" / f"setting{k}")}
+        d = np.array([last5(runs[s]) - last5(base[s]) for s in sorted(base)])
+        dot_whisker_row(ax, i, d, INK_2)
+    zero_line(ax)
+    ax.set_yticks(range(len(settings)), [s[0] for s in settings])
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+    ax.set_xlabel("Validation accuracy minus base (points; 3 seeds, 10 epochs)")
+    ax.set_title("Stronger astrocyte gates only lower accuracy", loc="left", color=INK)
+    save(fig, out, "fig_m3_check")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--results", default="results")
+    ap.add_argument("--out", default="figures")
+    args = ap.parse_args(argv)
+    res, out = Path(args.results), Path(args.out)
+    grid, confirm, confirm2 = (load_runs(res / d) for d in ("runs", "confirm", "confirm2"))
+    fig_effects(grid, out)
+    fig_vs_base(grid, out)
+    fig_replication(grid, confirm, confirm2, out)
+    fig_acc_vs_ops(grid, out)
+    fig_learning_curves(grid, out)
+    fig_baseline_fix(json.loads((res / "diag/clip0/base_s1.json").read_text()),
+                     json.loads((res / "diag/cap0.25/base_s1.json").read_text()), out)
+    fig_m3_check(res / "m3check", out)
+    print(f"wrote {len(list(out.glob('*.pdf')))} figures to {out}/")
+
+
+if __name__ == "__main__":
+    main()
