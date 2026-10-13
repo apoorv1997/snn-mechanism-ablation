@@ -1,0 +1,20 @@
+# Phase 4b: is M1's saving in synaptic operations better than a plain spike penalty (SR)?
+# Accuracy-cost curve on the base and M2 networks; exploration seeds 301-305; final-epoch weights.
+# Run with: python -m snnablate.tune --tune configs/energy_tradeoff.yaml --out results/energy_tradeoff --workers 4
+seeds: [301, 302, 303, 304, 305]
+epochs: 50
+search:
+  base: [{lr: 0.0005}]
+  M1: [{lr: 0.0005}]
+  SR:
+    - {lr: 0.0005, spike_reg_strength: 0.3}
+    - {lr: 0.0005, spike_reg_strength: 0.7}
+    - {lr: 0.0005, spike_reg_strength: 1.5}
+    - {lr: 0.0005, spike_reg_strength: 3.0}
+  M2: [{lr: 0.001}]
+  M1+M2: [{lr: 0.001}]
+  M2+SR:
+    - {lr: 0.001, spike_reg_strength: 0.3}
+    - {lr: 0.001, spike_reg_strength: 0.7}
+    - {lr: 0.001, spike_reg_strength: 1.5}
+    - {lr: 0.001, spike_reg_strength: 3.0}

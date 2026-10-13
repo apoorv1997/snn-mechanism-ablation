@@ -1,0 +1,13 @@
+# Phase 6a: does the astrocyte gate help at any timescale? tau in training steps (100 = default,
+# about 2 epochs); gain 1, direction +1 (tuned). Exploration seeds 501-505; final-epoch weights.
+# Run with: python -m snnablate.tune --tune configs/m3_timescale.yaml --out results/m3_timescale --workers 4
+seeds: [501, 502, 503, 504, 505]
+epochs: 50
+search:
+  base: [{lr: 0.0005}]
+  M3:
+    - {m3_tau_steps: 10}
+    - {m3_tau_steps: 30}
+    - {m3_tau_steps: 100}
+    - {m3_tau_steps: 300}
+    - {m3_tau_steps: 1000}

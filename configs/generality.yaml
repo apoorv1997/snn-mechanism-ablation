@@ -1,0 +1,22 @@
+# Phase 5: do M2's gain and M1's saving hold beyond the main architecture?
+# hidden 128 / 512, feed-forward (recurrent weights fixed at zero), max-over-time readout.
+# Exploration seeds 401-405; final-epoch weights; learning rates from Phase 1.
+# Run with: python -m snnablate.tune --tune configs/generality.yaml --out results/generality --workers 4
+seeds: [401, 402, 403, 404, 405]
+epochs: 50
+search:
+  base:
+    - {lr: 0.0005, hidden: 128}
+    - {lr: 0.0005, hidden: 512}
+    - {lr: 0.0005, rec_init_scale: 0.0, rec_lr_scale: 0.0}
+    - {lr: 0.0005, readout: max}
+  M2:
+    - {lr: 0.001, hidden: 128}
+    - {lr: 0.001, hidden: 512}
+    - {lr: 0.001, rec_init_scale: 0.0, rec_lr_scale: 0.0}
+    - {lr: 0.001, readout: max}
+  M1+M2:
+    - {lr: 0.001, hidden: 128}
+    - {lr: 0.001, hidden: 512}
+    - {lr: 0.001, rec_init_scale: 0.0, rec_lr_scale: 0.0}
+    - {lr: 0.001, readout: max}
