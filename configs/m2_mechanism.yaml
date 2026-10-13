@@ -7,7 +7,7 @@ seeds: [201, 202, 203, 204, 205]
 epochs: 50
 search:
   base:
-    - {}
+    - {lr: 0.0005}   # base at its tuned learning rate (Phase 1)
   M2:
     - {m2_saturation: 0.25}
     - {m2_saturation: 0.5}

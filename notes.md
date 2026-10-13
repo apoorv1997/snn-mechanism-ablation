@@ -646,6 +646,26 @@ M1 vs a plain spike penalty on the accuracy-cost curve; (5) generality: hidden s
 readout; (6) M3 timescale sweep and H3 (continual learning on Split SHD); (7) statistics: equivalence
 tests for nulls, 10-seed factorial; (8) report. Results are added below as each phase finishes.
 
+### A10.12 Phase 1: equal learning-rate sweep and regularised baseline (tuning seeds 101-102)
+
+Score = validation accuracy, mean of the last 5 epochs and both seeds (final-epoch test shown for
+information only; never used to choose).
+| variant | lr 0.0005 val / test | lr 0.001 val / test | lr 0.002 val / test | chosen |
+|---|---|---|---|---|
+| base | 64.0 / 72.7 | 61.7 / 71.1 | 60.0 / 71.5 | 0.0005 |
+| M1 | 63.5 / 71.7 | 62.3 / 70.8 | 60.7 / 68.8 | 0.0005 |
+| M2 | 69.4 / 73.9 | 70.6 / 74.6 | 69.7 / 75.5 | 0.001 |
+| M3 | 63.0 / 73.8 | 63.7 / 71.7 | 62.3 / 69.7 | 0.001 |
+| M1+M2 | 67.8 / 76.5 | 68.6 / 76.7 | 67.9 / 78.5 | 0.001 |
+| M1+M3 | 64.6 / 72.6 | 62.3 / 71.9 | 61.9 / 71.4 | 0.0005 |
+| M2+M3 | 68.5 / 73.7 | 69.3 / 75.7 | 69.4 / 77.4 | 0.002 |
+| M1+M2+M3 | 68.3 / 76.8 | 69.5 / 76.4 | 66.6 / 76.6 | 0.001 |
+Regularised base (lr 0.001): dropout 0.1 val 63.9 (chosen), dropout 0.3 63.8, weight decay 0.001
+61.2, weight decay 0.01 63.2; unregularised 61.7.
+Reading: the shared lr 0.001 slightly under-tuned the baseline (about 2 validation points). By the
+pre-written rule, the key comparisons are re-run at tuned settings (confirmation 4) and the factorial
+is re-run at tuned learning rates (Phase 7b).
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1187,3 +1207,27 @@ p 0.32; M2xM3 -1.25 [-2.02, -0.48] p 0.26; 3-way -0.27 p 0.20).
 M1+M2 - M2 pooled over seeds 11-22 and 35-46 (n = 24, final epoch): -0.23 [-0.97, +0.51], TOST p 0.004.
 Next (Phase 7b): extend the final-epoch factorial to seeds 6-10 so the M3 and interaction nulls can
 be tested properly.
+
+## 2026-10-13: Phase 1 result; pre-registration of confirmation 4 and the tuned factorial (written and pushed before any run)
+
+Phase 1 chose lr 0.0005 for base, M1, M1+M3; 0.001 for M2, M3, M1+M2, M1+M2+M3; 0.002 for M2+M3;
+dropout 0.1 as the regularised base (A10.12).
+
+Confirmation 4 (configs/confirm4.yaml): fresh seeds 47-58 (12 seeds), 50 epochs, final-epoch weights,
+models saved. Arms: B5 = base lr 0.0005 (lr-tuned); BR = base + dropout 0.1, lr 0.001 (regularised);
+B10 = base lr 0.001 (continuity); M2 lr 0.001; M12 = M1+M2 lr 0.001.
+Primary metric: final-epoch test accuracy (test_last.acc); ops = test_last.eff_synaptic_ops.
+Primary tests (paired two-sided t on per-seed differences, Holm over the three, alpha 0.05):
+- P1: M2 - B5 accuracy > 0 (dendrites beat the lr-tuned baseline).
+- P2: M2 - BR accuracy > 0 (dendrites beat the regularised baseline).
+- P3: M12 - M2 synaptic ops < 0 (neuromodulation lowers the dendrites' cost).
+Secondary (descriptive): M12 vs M2 equivalence within +-1.5 (TOST); B5 - B10 (size of the tuning
+gain); unseen-speaker accuracy; best-val checkpoint metrics; robustness and NeuroBench on these models.
+Reading: P1 and P2 significant -> the dendrites' gain survives a tuned and a regularised baseline.
+Either not significant -> the earlier advantage was partly baseline under-tuning (effect sizes reported).
+Failed runs are rerun with the same seed; no run is dropped. Seeds 1-46 are not pooled into these tests.
+
+Phase 7b (configs/factorial_tuned.yaml): all 8 variants + 3 controls at tuned learning rates, seeds
+1-10, final-epoch weights. Planned test: M3's main effect on accuracy is equivalent to zero within
++-1.5 points (TOST, alpha 0.05). All other effects reported with 95% t-intervals and Holm-corrected
+p-values; interactions also with TOST against +-1.5.

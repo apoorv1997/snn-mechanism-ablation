@@ -1,0 +1,14 @@
+# Confirmation 4 (pre-registered 2026-10-13, see notes.md Part B): each variant at its tuned settings
+# from Phase 1. Fresh seeds 47-58; final-epoch weights; models saved for the robustness and NeuroBench
+# checks. Run with: python -m snnablate.tune --tune configs/confirm4.yaml --out results/confirm4 --workers 4
+seeds: [47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58]
+epochs: 50
+search:
+  base:
+    - {lr: 0.0005, save_model: true}                 # setting0: lr-tuned base
+    - {dropout: 0.1, save_model: true}               # setting1: regularisation-tuned base (lr 0.001)
+    - {save_model: true}                             # setting2: base at 0.001 (continuity)
+  M2:
+    - {save_model: true}                             # lr 0.001 (its tuned value)
+  M1+M2:
+    - {save_model: true}                             # lr 0.001 (its tuned value)

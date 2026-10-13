@@ -1,0 +1,17 @@
+# Phase 7b: the full factorial with every variant at its tuned learning rate (Phase 1), seeds 1-10,
+# final-epoch weights. Placebos use the rate of the mechanism they imitate.
+# Run with: python -m snnablate.tune --tune configs/factorial_tuned.yaml --out results/factorial_tuned --workers 4
+seeds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+epochs: 50
+search:
+  base: [{lr: 0.0005}]
+  M1: [{lr: 0.0005}]
+  M2: [{lr: 0.001}]
+  M3: [{lr: 0.001}]
+  M1+M2: [{lr: 0.001}]
+  M1+M3: [{lr: 0.0005}]
+  M2+M3: [{lr: 0.002}]
+  M1+M2+M3: [{lr: 0.001}]
+  M1P: [{lr: 0.0005}]
+  M3P: [{lr: 0.001}]
+  M1P+M2: [{lr: 0.001}]
