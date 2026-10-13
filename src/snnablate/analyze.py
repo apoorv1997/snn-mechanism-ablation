@@ -72,6 +72,16 @@ def t_ci(values: np.ndarray) -> tuple[float, float]:
     return float(lo), float(hi)
 
 
+def tost(diffs: np.ndarray, margin: float) -> float:
+    """Equivalence test: p-value for "the mean difference lies within +-margin" (two one-sided t-tests).
+
+    Small p means the two arms are equivalent within the margin; it is the larger of the two one-sided p's.
+    """
+    lower = stats.ttest_1samp(diffs, -margin, alternative="greater").pvalue
+    upper = stats.ttest_1samp(diffs, margin, alternative="less").pvalue
+    return float(max(lower, upper))
+
+
 def holm(pvalues: list[float]) -> list[float]:
     order = np.argsort(pvalues)
     adjusted, running = np.empty(len(pvalues)), 0.0

@@ -3,7 +3,7 @@ import itertools
 import numpy as np
 import pytest
 
-from snnablate.analyze import factorial_table, holm, paired_comparison, per_seed_effects
+from snnablate.analyze import factorial_table, holm, paired_comparison, per_seed_effects, tost
 
 TRUE = {"m2": 0.02, "m1": 0.01, "m3": 0.01, "m1m3": -0.008}  # accuracy, as fractions
 
@@ -70,3 +70,10 @@ def test_t_interval_wider_than_bootstrap_with_few_seeds():
 
 def test_holm():
     assert holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+
+
+def test_tost_equivalence():
+    rng = np.random.default_rng(0)
+    near_zero = rng.normal(0.0, 0.5, 30)
+    assert tost(near_zero, margin=1.5) < 0.001           # clearly inside the margin
+    assert tost(near_zero + 3.0, margin=1.5) > 0.5       # clearly outside
