@@ -1177,3 +1177,13 @@ Phase 1b, regularised baseline (configs/reg_sweep.yaml): base with dropout 0.1 /
 pre-register M2 vs regularised base on fresh seeds (final-epoch test accuracy).
 Code: dropout and weight_decay options added (off by default; verified a 10-epoch run reproduces
 bit-for-bit).
+
+## 2026-10-13: Phase 7a, equivalence tests on existing data (exploratory; margin +-1.5 points, as in C2)
+
+Final-epoch factorial, seeds 1-5 (TOST p; 90% CI): M1 +0.27 [-0.05, +0.60] p 0.001 -> M1 has no
+accuracy effect (equivalent); M3 +0.17 [-1.53, +1.87] p 0.086 -> not shown with 5 seeds; M2 +5.97
+(not equivalent, obviously); interactions not shown (M1xM2 +1.74 [-0.55, +4.04] p 0.58; M1xM3 +1.17
+p 0.32; M2xM3 -1.25 [-2.02, -0.48] p 0.26; 3-way -0.27 p 0.20).
+M1+M2 - M2 pooled over seeds 11-22 and 35-46 (n = 24, final epoch): -0.23 [-0.97, +0.51], TOST p 0.004.
+Next (Phase 7b): extend the final-epoch factorial to seeds 6-10 so the M3 and interaction nulls can
+be tested properly.
