@@ -47,9 +47,10 @@ def by_variant(runs):
     return out
 
 
-def paired_diffs(by, a, b, metric="acc", scale=100.0):
+def paired_diffs(by, a, b, metric="acc", scale=100.0, key="test"):
+    """Per-seed a - b. key: "test" = best-validation checkpoint, "test_last" = final-epoch weights."""
     seeds = sorted(set(by.get(a, {})) & set(by.get(b, {})))
-    return np.array([(by[a][s]["test"][metric] - by[b][s]["test"][metric]) * scale for s in seeds])
+    return np.array([(by[a][s][key][metric] - by[b][s][key][metric]) * scale for s in seeds])
 
 
 def dot_whisker_row(ax, y, values, color, show_seeds=True):
@@ -190,6 +191,54 @@ def fig_baseline_fix(no_fix_run, capped_run, out):
     save(fig, out, "fig_baseline_fix")
 
 
+def fig_confirmation3(runs, out):
+    """The three pre-registered tests of confirmation 3 (final-epoch weights, seeds 35-46)."""
+    by = by_variant(runs)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(6.5, 2.2), gridspec_kw={"width_ratios": [1.4, 1]})
+    left.axvspan(-1.5, 1.5, ymin=0.0, ymax=0.5, color=GRID, alpha=0.6, linewidth=0)  # equivalence margin (row 1)
+    dot_whisker_row(left, 0, paired_diffs(by, "M2", "base", key="test_last"), COLOR["M2"])
+    dot_whisker_row(left, 1, paired_diffs(by, "M1+M2", "M2", key="test_last"), COLOR["M1+M2"])
+    left.set_yticks([0, 1], ["M2 - base", "M1+M2 - M2"])
+    left.set_xlabel("Test accuracy difference (points)")
+    left.set_title("Accuracy (shaded: equivalence margin)", loc="left", color=INK, fontsize=9)
+    dot_whisker_row(right, 0, paired_diffs(by, "M1+M2", "M2", "eff_synaptic_ops", 1e-6, key="test_last"), COLOR["M1+M2"])
+    right.set_yticks([0], ["M1+M2 - M2"])
+    right.set_xlabel("Synaptic ops difference (millions)")
+    right.set_title("Cost", loc="left", color=INK, fontsize=9)
+    for ax in (left, right):
+        zero_line(ax)
+        ax.grid(axis="x")
+        ax.invert_yaxis()
+    right.set_ylim(0.6, -0.6)
+    left.set_ylim(1.5, -0.5)
+    fig.subplots_adjust(wspace=0.55)  # room for the right panel's row label
+    save(fig, out, "fig_confirmation3")
+
+
+def fig_checkpoint(run_sets, out):
+    """Mean test accuracy at the best-validation checkpoint vs the final epoch (same runs)."""
+    fig, ax = plt.subplots(figsize=(4.8, 2.4))
+    rows = [(v, name, runs) for name, runs in run_sets for v in ("base", "M2", "M1+M2")]
+    labels = []
+    for i, (v, name, runs) in enumerate(rows):
+        rs = [r for r in runs if r["variant"] == v]
+        best = np.mean([r["test"]["acc"] for r in rs]) * 100
+        last = np.mean([r["test_last"]["acc"] for r in rs]) * 100
+        ax.plot([best, last], [i, i], color=AXIS, linewidth=1.5, zorder=1)
+        ax.scatter([best], [i], s=36, color="white", edgecolors=COLOR[v], linewidths=1.5, zorder=3)
+        ax.scatter([last], [i], s=36, color=COLOR[v], edgecolors="white", linewidths=1.2, zorder=3)
+        labels.append(f"{v}, {name}")
+    ax.set_yticks(range(len(rows)), labels)
+    ax.invert_yaxis()
+    ax.grid(axis="x")
+    ax.set_xlabel("Mean test accuracy (%)")
+    ax.scatter([], [], s=36, color="white", edgecolors=INK_2, linewidths=1.5, label="best-validation checkpoint")
+    ax.scatter([], [], s=36, color=INK_2, edgecolors="white", label="final epoch")
+    ax.legend(loc="lower left", bbox_to_anchor=(0.03, 0.0), fontsize=8)  # empty area left of the lower rows
+    ax.set_title("Checkpoint choice moves accuracy unevenly", loc="left", color=INK)
+    save(fig, out, "fig_checkpoint")
+
+
 def fig_m3_check(m3check_dir: Path, out):
     """Validation accuracy (mean of last 5 epochs) minus base, for stronger M3 gates."""
     def last5(r):
@@ -226,6 +275,9 @@ def main(argv=None):
     fig_baseline_fix(json.loads((res / "diag/clip0/base_s1.json").read_text()),
                      json.loads((res / "diag/cap0.25/base_s1.json").read_text()), out)
     fig_m3_check(res / "m3check", out)
+    confirm3 = load_runs(res / "confirm3")
+    fig_confirmation3(confirm3, out)
+    fig_checkpoint([("seeds 11-22", load_runs(res / "confirm2_rerun")), ("seeds 35-46", confirm3)], out)
     print(f"wrote {len(list(out.glob('*.pdf')))} figures to {out}/")
 
 
