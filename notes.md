@@ -593,6 +593,15 @@ checkpoints sit 3.5 points below its own final epoch on test, M1+M2's only 1.6 b
 This reverses the H1 verdict under final-epoch evaluation (supported: +4.6, close to the ~+5 of Zheng
 et al. 2024). Needs a pre-registered confirmation on fresh seeds before it leads the report.
 
+### A10.9 Confirmation 3: final-epoch protocol, seeds 35-46 (pre-registered, RUNNING)
+
+Pre-registration: Part B, 2026-10-12 "pre-registration, confirmation 3". Results: to be added.
+
+### A10.10 Grid re-run with final-epoch metrics (seeds 1-5, RUNNING)
+
+Deterministic re-run of the full grid plus controls into results/runs_rerun (must reproduce
+results/runs bit-for-bit); adds final-epoch test metrics for the factorial analysis.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1063,3 +1072,23 @@ M2 +1.31 (n.s.). Final-epoch ops: M2 3.28M, M1+M2 2.78M, base 2.83M. Exploratory
 2 validation speakers manufactured most of the apparent M1 x M2 synergy. Proposed: pre-registered
 confirmation with final-epoch test accuracy as the primary metric on fresh seeds 35-46 (base, M2,
 M1+M2), and a deterministic re-run of the grid (seeds 1-5) to get final-epoch factorial effects.
+
+## 2026-10-12: pre-registration, confirmation 3 (written and pushed before any run)
+
+Question: under final-epoch evaluation, do dendrites (M2) carry the accuracy gain, with M1 adding no
+accuracy but lowering cost? (Exploratory evidence: A10.8, seeds 11-22.)
+Arms: base, M2, M1+M2. Data: fresh seeds 35-46 only (12 seeds), 50 epochs, configs/base.yaml at this
+commit, 4 workers x 2 threads:
+python -m snnablate.grid --seeds 35 36 37 38 39 40 41 42 43 44 45 46 --variants base M2 M1+M2 --workers 4 --out results/confirm3
+Primary metric: test accuracy of the final-epoch weights (test_last.acc); ops = test_last.eff_synaptic_ops.
+Tests (alpha 0.05, Holm over the three):
+- C1: M2 - base in final-epoch accuracy > 0. Paired two-sided t-test.
+- C2: M1+M2 and M2 are equivalent in final-epoch accuracy within +-1.5 points. TOST (two one-sided
+  paired t-tests against -1.5 and +1.5); its p is the larger of the two. Also report the 90% t-interval.
+- C3: M1+M2 - M2 in final-epoch synaptic ops < 0. Paired two-sided t-test.
+Reading: C1 + C2 + C3 significant -> dendrites carry the accuracy gain and neuromodulation only lowers
+cost. C2 not significant -> equivalence not shown (report the 90% interval). C1 not significant -> the
+seeds 11-22 result does not replicate.
+Secondary (descriptive): best-val checkpoint metrics, unseen/seen accuracy, M1+M2 - base.
+Failed runs are rerun with the same seed; no run is dropped. Seeds 1-34 are not pooled into these tests.
+Afterwards (not part of the test): re-run the grid (seeds 1-5, all 11 variants) into results/runs_rerun.
