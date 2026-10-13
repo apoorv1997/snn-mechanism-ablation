@@ -1,0 +1,19 @@
+# Phase 2: what about M2 helps? Exploration seeds 201-205 (not used anywhere else), full 50 epochs;
+# read out on final-epoch test accuracy against base on the same seeds.
+# Saturation strength at the default split, then the share of input synapses on the saturating
+# branch (1.0 = every input synapse saturates, i.e. the whole input current is compressed).
+# Run with: python -m snnablate.tune --tune configs/m2_mechanism.yaml --out results/m2_mechanism --workers 4
+seeds: [201, 202, 203, 204, 205]
+epochs: 50
+search:
+  base:
+    - {}
+  M2:
+    - {m2_saturation: 0.25}
+    - {m2_saturation: 0.5}
+    - {m2_saturation: 1.0}
+    - {m2_saturation: 2.0}
+    - {m2_saturation: 4.0}
+    - {m2_branch_frac: 0.25}
+    - {m2_branch_frac: 0.75}
+    - {m2_branch_frac: 1.0}

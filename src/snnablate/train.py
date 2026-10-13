@@ -80,6 +80,10 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
 
     seen = sorted(set(train.speakers.tolist()))
     test_last = evaluate(model, test, device=cfg.device, seen_speakers=seen)  # final-epoch weights
+    if cfg.save_model and out_dir is not None:
+        model_dir = Path(out_dir) / "models"
+        model_dir.mkdir(parents=True, exist_ok=True)
+        torch.save(model.state_dict(), model_dir / f"{cfg.variant}_s{cfg.seed}.pt")
     model.load_state_dict(best[1])
     result = {
         "variant": cfg.variant, "seed": cfg.seed,

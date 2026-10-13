@@ -33,6 +33,7 @@ class Config:
     weight_decay: float = 0.0  # decoupled weight decay (AdamW); 0 = plain Adam
     rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
     device: str = "cpu"
+    save_model: bool = False   # write the final-epoch weights to <out>/models/<variant>_s<seed>.pt
     seed: int = 0
     # mechanisms on/off
     m1: bool = False
