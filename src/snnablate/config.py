@@ -29,6 +29,8 @@ class Config:
     epochs: int = 50
     batch_size: int = 128
     lr: float = 1e-3
+    dropout: float = 0.0       # share of hidden spikes dropped during training (0 = off)
+    weight_decay: float = 0.0  # decoupled weight decay (AdamW); 0 = plain Adam
     rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
     device: str = "cpu"
     seed: int = 0

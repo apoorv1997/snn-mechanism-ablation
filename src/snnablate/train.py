@@ -32,8 +32,11 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
     model = SNN(cfg).to(cfg.device)
     # the recurrent weights can learn at their own rate (lr * rec_lr_scale)
     others = [p for name, p in model.named_parameters() if name != "fc_rec.weight"]
-    opt = torch.optim.Adam([{"params": others},
-                            {"params": [model.fc_rec.weight], "lr": cfg.lr * cfg.rec_lr_scale}], lr=cfg.lr)
+    groups = [{"params": others}, {"params": [model.fc_rec.weight], "lr": cfg.lr * cfg.rec_lr_scale}]
+    if cfg.weight_decay > 0:
+        opt = torch.optim.AdamW(groups, lr=cfg.lr, weight_decay=cfg.weight_decay)
+    else:
+        opt = torch.optim.Adam(groups, lr=cfg.lr)
     gate = AstroGate(cfg, model, placebo_gen) if cfg.m3 else None
 
     history, best = [], (-1.0, None, -1)

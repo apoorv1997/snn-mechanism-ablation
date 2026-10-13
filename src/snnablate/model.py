@@ -29,6 +29,7 @@ class SNN(nn.Module):
             self.fc_rec.weight.mul_(cfg.rec_init_scale)  # 1.0 = PyTorch's default init
         self.lif = snn.Leaky(beta=cfg.beta, spike_grad=surrogate.atan())
         self.beta, self.readout = cfg.beta, cfg.readout
+        self.dropout = nn.Dropout(cfg.dropout) if cfg.dropout > 0 else None
         self.m2, self.sat = cfg.m2, cfg.m2_saturation
         if cfg.m2:
             g = torch.Generator().manual_seed(cfg.seed)
@@ -56,10 +57,12 @@ class SNN(nn.Module):
         for t in range(t_steps):
             cur = self.input_current(x[:, t], w_lin, w_sat) + self.fc_rec(spk)
             spk, mem = self.lif(cur, mem)
-            out_mem = self.beta * out_mem + self.fc_out(spk)
-            agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
             hidden_spikes = hidden_spikes + spk.detach()
             spike_sum = spike_sum + spk.sum()
+            if self.dropout is not None:  # dropped spikes reach neither the readout nor the recurrent layer
+                spk = self.dropout(spk)
+            out_mem = self.beta * out_mem + self.fc_out(spk)
+            agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
         logits = agg if self.readout == "max" else agg / t_steps
         stats = {
             "input_spikes": x.detach().sum(dim=(1, 2)),   # [batch]

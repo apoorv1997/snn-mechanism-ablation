@@ -1,0 +1,37 @@
+# Phase 1a: the same learning-rate sweep for every variant (tuning seeds only; validation only).
+# Run with: python -m snnablate.tune --tune configs/lr_sweep.yaml --out results/lr_sweep --workers 4
+seeds: [101, 102]
+epochs: 50
+search:
+  base:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M1:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M2:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M3:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M1+M2:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M1+M3:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M2+M3:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}
+  M1+M2+M3:
+    - {lr: 0.0005}
+    - {lr: 0.001}
+    - {lr: 0.002}

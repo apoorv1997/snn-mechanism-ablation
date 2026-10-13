@@ -1,0 +1,10 @@
+# Phase 1b: is M2 just a regulariser? The baseline gets 4 regularisation settings (M2 got 4 saturation
+# settings in tuning). Run with: python -m snnablate.tune --tune configs/reg_sweep.yaml --out results/reg_sweep --workers 4
+seeds: [101, 102]
+epochs: 50
+search:
+  base:
+    - {dropout: 0.1}
+    - {dropout: 0.3}
+    - {weight_decay: 0.001}
+    - {weight_decay: 0.01}

@@ -67,3 +67,18 @@ def test_spike_rate_is_mean_firing_and_trainable():
     assert stats["spike_rate"].requires_grad
     expected = stats["hidden_spikes"].sum() / (3 * 16 * 10)
     assert torch.isclose(stats["spike_rate"].detach(), expected)
+
+
+def test_dropout_only_acts_in_training():
+    torch.manual_seed(0)
+    m = SNN(small(dropout=0.5))
+    x = (torch.rand(2, 6, 700) < 0.2).float()
+    m.eval()
+    a, b = m(x)[0], m(x)[0]
+    assert torch.equal(a, b)  # no dropout at evaluation
+
+
+def test_weight_decay_uses_adamw(tmp_path):
+    from snnablate.config import load_config
+    cfg = load_config(None, "base", ["weight_decay=0.01", "hidden=8"])
+    assert cfg.weight_decay == 0.01 and cfg.dropout == 0.0

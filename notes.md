@@ -637,6 +637,15 @@ Placebos at final epoch: M1 - M1P ops +0.006M (p 0.89), acc +0.4 (p 0.80); M1P -
 Reading: final-epoch grid agrees with confirmation 3. The placebo reproduces all of M1's ops saving
 without M2 and about 3/4 of it with M2 (real M1 saves 0.12M more there; 5 seeds, not pre-registered).
 
+### A10.11 Strengthening programme (started 2026-10-13, after the professor chose Idea 1)
+
+Phases: (1) fairness: equal learning-rate sweep for all variants, regularised-baseline control;
+(2) what about M2 helps: saturation dose-response, branch fraction, whole-current saturation;
+(3) robustness to spike deletion, spike noise and timing jitter; (4) energy: NeuroBench cross-check,
+M1 vs a plain spike penalty on the accuracy-cost curve; (5) generality: hidden size, feed-forward,
+readout; (6) M3 timescale sweep and H3 (continual learning on Split SHD); (7) statistics: equivalence
+tests for nulls, 10-seed factorial; (8) report. Results are added below as each phase finishes.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1154,3 +1163,17 @@ Truong, Omid Kavehei, TMLR 2025 (arXiv:2512.07194). Claims about cited work chec
 for continual learning (-31.3) and barely on SHD (-0.6), as stated; Zheng et al.'s controlled dendritic
 gain is +4.65 points (Fig. 3f), so "about +5" was replaced by 4.65 in the report and here.
 The project has a single author (Apoorv Bankey); team references removed from README, report and notes.
+
+## 2026-10-13: professor chose Idea 1 -> strengthening programme; Phase 1 decision rules (written before the runs)
+
+Phase 1a, learning-rate sweep (configs/lr_sweep.yaml): every variant x lr {0.0005, 0.001, 0.002},
+tuning seeds 101-102, 50 epochs. Score = validation accuracy averaged over the last 5 epochs and both
+seeds (test never used for selection). Rule: each variant's lr = its best score. If every variant's
+best is 0.001, the existing results already use tuned learning rates. If not, the confirmatory
+comparisons (M2 vs base, M1+M2 vs M2) are re-run at each variant's tuned lr on fresh seeds, with a
+separate pre-registration.
+Phase 1b, regularised baseline (configs/reg_sweep.yaml): base with dropout 0.1 / 0.3 or weight decay
+0.001 / 0.01 (AdamW), same seeds and score. Rule: the best of the four is "regularised base"; then
+pre-register M2 vs regularised base on fresh seeds (final-epoch test accuracy).
+Code: dropout and weight_decay options added (off by default; verified a 10-epoch run reproduces
+bit-for-bit).
