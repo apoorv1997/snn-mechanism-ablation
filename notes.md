@@ -593,9 +593,30 @@ checkpoints sit 3.5 points below its own final epoch on test, M1+M2's only 1.6 b
 This reverses the H1 verdict under final-epoch evaluation (supported: +4.6, close to the ~+5 of Zheng
 et al. 2024). Needs a pre-registered confirmation on fresh seeds before it leads the report.
 
-### A10.9 Confirmation 3: final-epoch protocol, seeds 35-46 (pre-registered, RUNNING)
+### A10.9 Confirmation 3: final-epoch protocol, seeds 35-46 (pre-registered) -> ALL THREE CONFIRMED
 
-Pre-registration: Part B, 2026-10-12 "pre-registration, confirmation 3". Results: to be added.
+Pre-registration: Part B, 2026-10-12 "pre-registration, confirmation 3" (pushed as db7931f, 22:25,
+before any run). 36/36 runs ok (none rerun), 50 epochs, configs identical to configs/base.yaml.
+
+| seeds 35-46 | final-epoch test | best-val ckpt test | final unseen | final seen | final ops |
+|---|---|---|---|---|---|
+| base | 71.67 ± 1.35 | 71.71 | 67.81 | 93.12 | 2.795M |
+| M2 | 76.42 ± 1.32 | 74.79 | 73.38 | 93.29 | 3.247M |
+| M1+M2 | 76.61 ± 1.94 | 75.35 | 73.58 | 93.45 | 2.748M |
+
+| pre-registered test (final-epoch weights) | result | p | Holm p | seeds |
+|---|---|---|---|---|
+| C1: M2 - base accuracy > 0 | +4.75 points, t(11) 7.94, t95 [+3.43, +6.07] | 7.1e-6 | 1.4e-5 | 12/12 |
+| C2: M1+M2 vs M2 equivalent within +-1.5 (TOST) | mean +0.20, 90% CI [-1.01, +1.40] | 0.039 | 0.039 | 7/12 higher |
+| C3: M1+M2 - M2 ops < 0 | -0.499M (-15.4%), t(11) -20.65, t95 [-0.553, -0.446] | 3.8e-10 | 1.1e-9 | 12/12 lower |
+Per seed C1: +3.89 +7.33 +5.74 +6.63 +2.78 +8.22 +5.65 +2.39 +2.12 +4.59 +5.30 +2.34
+Per seed C2: +1.55 +2.08 +1.99 +0.00 +0.66 -3.53 -4.37 +4.02 -0.18 +0.04 -0.80 +0.88
+
+**Reading (pre-registered): dendrites carry the accuracy gain; neuromodulation adds no accuracy but
+lowers M2's synaptic ops by 15%, bringing M1+M2 back to base cost.**
+Secondary: M1+M2 - base +4.94 accuracy (12/12), ops -0.047M (p 0.059, about equal); M2 - base unseen
++5.57 (12/12), seen +0.17 (p 0.52); best-val checkpoint: M2 - base +3.09 (p 0.005), M1+M2 - M2 +0.55
+(p 0.56), M1+M2 - base +3.64 (p 0.006).
 
 ### A10.10 Grid re-run with final-epoch metrics (seeds 1-5, RUNNING)
 
@@ -1092,3 +1113,10 @@ seeds 11-22 result does not replicate.
 Secondary (descriptive): best-val checkpoint metrics, unseen/seen accuracy, M1+M2 - base.
 Failed runs are rerun with the same seed; no run is dropped. Seeds 1-34 are not pooled into these tests.
 Afterwards (not part of the test): re-run the grid (seeds 1-5, all 11 variants) into results/runs_rerun.
+
+## 2026-10-13: confirmation 3 result -> all three pre-registered tests pass
+
+Final-epoch weights, seeds 35-46: C1 M2 - base +4.75 (t(11) 7.94, Holm 1.4e-5, 12/12); C2 M1+M2 ~ M2
+within +-1.5 (mean +0.20, 90% CI [-1.01, +1.40], TOST Holm 0.039); C3 M1+M2 - M2 ops -0.50M (-15.4%,
+Holm 1.1e-9, 12/12). The gain is on unseen speakers (+5.6), not seen (+0.2). Grid re-run (seeds 1-5)
+continues in the same queue.
