@@ -571,8 +571,27 @@ Reading: the confirmed effect is robust to checkpoint choice and much less noisy
 weights (SD of per-seed differences 4.04 -> about 1.5). The whole gain is on unseen speakers. The +5%
 ops cost seen at the best-val checkpoints disappears at the final epoch. Checkpoint choice on 2
 validation speakers adds noise; final-epoch weights are the steadier comparison.
-Open: with final-epoch weights M1+M2 was only +0.5 over M2 in the activity test (seeds 23-34), so the
-gain may be mostly M2's. Running M2 on seeds 11-22 for a same-seed comparison.
+Then M2 on seeds 11-22 (12 new runs, configs identical to base.yaml) for a same-seed comparison:
+
+| seeds 11-22 | best-val ckpt test | final-epoch test | final unseen | final seen | final ops |
+|---|---|---|---|---|---|
+| base | 71.61 ± 2.27 | 72.28 ± 1.38 | 68.53 | 93.12 | 2.83M |
+| M2 | 73.35 ± 2.06 | 76.87 ± 1.46 | 73.88 | 93.50 | 3.28M |
+| M1+M2 | 74.66 ± 2.96 | 76.21 ± 1.89 | 73.22 | 92.85 | 2.78M |
+
+| comparison | best-val checkpoint | final-epoch weights |
+|---|---|---|
+| M2 - base | +1.74 (t95 [+0.13, +3.35], p 0.036, 10/12) | +4.59 ([+3.72, +5.46], t(11) 11.6, p < 0.0001, 12/12); unseen +5.35 |
+| M1+M2 - M2 | +1.31 ([-0.93, +3.55], p 0.22, 9/12) | -0.66 ([-1.86, +0.54], p 0.25, 4/12) |
+| M1+M2 - base | +3.05 (p 0.024, 10/12) | +3.93 (p < 0.0001, 12/12) |
+
+**Reading (exploratory, decided after seeing data): with final-epoch weights, dendrites (M2) alone give
+the whole accuracy gain (+4.6, almost all on unseen speakers), and M1 adds no accuracy. M1's role is
+cost: M1+M2 runs at base-level synaptic ops (2.78M vs M2's 3.28M, -15%). The "M1 helps only with M2"
+synergy seen at best-val checkpoints is largely a checkpoint-selection artifact: M2's best-val
+checkpoints sit 3.5 points below its own final epoch on test, M1+M2's only 1.6 below.**
+This reverses the H1 verdict under final-epoch evaluation (supported: +4.6, close to the ~+5 of Zheng
+et al. 2024). Needs a pre-registered confirmation on fresh seeds before it leads the report.
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -1035,3 +1054,12 @@ original runs; final-epoch test now recorded. M1+M2 - base with final-epoch weig
 t(11) = 9.31, p < 0.0001, 12/12 seeds; unseen +4.69, seen -0.27, ops -0.05M (n.s.). Best-val
 checkpoint numbers unchanged (+3.05, p 0.024). Started M2 on seeds 11-22 to see whether, at the final
 epoch, M2 alone explains most of the gain (activity test: M1+M2 - M2 = +0.5 at final epoch).
+
+## 2026-10-12: same-seed M2 comparison -> under final-epoch weights the gain is M2's, M1 only saves ops
+
+M2 on seeds 11-22 (12/12 ok). Final-epoch test: base 72.28, M2 76.87, M1+M2 76.21. M2 - base +4.59
+(t(11) 11.6, 12/12), M1+M2 - M2 -0.66 (n.s.). Best-val checkpoint: M2 - base +1.74 (p 0.036), M1+M2 -
+M2 +1.31 (n.s.). Final-epoch ops: M2 3.28M, M1+M2 2.78M, base 2.83M. Exploratory: checkpoint choice on
+2 validation speakers manufactured most of the apparent M1 x M2 synergy. Proposed: pre-registered
+confirmation with final-epoch test accuracy as the primary metric on fresh seeds 35-46 (base, M2,
+M1+M2), and a deterministic re-run of the grid (seeds 1-5) to get final-epoch factorial effects.
