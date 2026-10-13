@@ -68,12 +68,15 @@ def zero_line(ax):
 
 
 # ----------------------------------------------------------------------------------------------
-def fig_effects(grid, out):
+PROTOCOL = {"test": "best-validation checkpoint", "test_last": "final-epoch weights"}
+
+
+def fig_effects(grid, out, key="test_last", name="fig_effects"):
     """Main effects and interactions (seeds 1-5), accuracy and synaptic ops side by side."""
     fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6), sharey=True)
     for ax, (metric, scale, label) in zip(axes, [("acc", 100, "Effect on test accuracy (points)"),
                                                   ("eff_synaptic_ops", 1e-6, "Effect on synaptic ops (millions per sample)")]):
-        rows = factorial_table(grid, metric)
+        rows = factorial_table(grid, metric, split=key)
         for i, r in enumerate(rows):
             lo, hi = (x * scale for x in r["ci95_t"])
             ax.plot([lo, hi], [i, i], color=INK_2, linewidth=1.5, solid_capstyle="round")
@@ -83,12 +86,12 @@ def fig_effects(grid, out):
         ax.grid(axis="x")
         ax.set_yticks(range(len(rows)), [r["effect"].replace(" x ", " × ") for r in rows])
     axes[0].invert_yaxis()
-    axes[0].set_title("Factorial effects, seeds 1-5 (95% t-intervals)", loc="left", color=INK)
-    save(fig, out, "fig_effects")
+    axes[0].set_title(f"Factorial effects, seeds 1-5, {PROTOCOL[key]} (95% t-intervals)", loc="left", color=INK)
+    save(fig, out, name)
 
 
-def fig_vs_base(grid, out):
-    """Every variant minus base, per seed (seeds 1-5); M1+M2 highlighted."""
+def fig_vs_base(grid, out, key="test_last", highlight="M2"):
+    """Every variant minus base, per seed (seeds 1-5); one variant highlighted."""
     by = by_variant(grid)
     order = ["M1", "M2", "M3", "M1+M2", "M1+M3", "M2+M3", "M1+M2+M3", None, "M1P", "M3P", "M1P+M2"]
     order = [v for v in order if v is None or v in by]  # skip variants without runs
@@ -98,7 +101,7 @@ def fig_vs_base(grid, out):
         if v is None:  # gap between mechanisms and controls
             y += 0.6
             continue
-        dot_whisker_row(ax, y, paired_diffs(by, v, "base"), COLOR["M1+M2"] if v == "M1+M2" else MUTED)
+        dot_whisker_row(ax, y, paired_diffs(by, v, "base", key=key), COLOR[highlight] if v == highlight else MUTED)
         labels.append((y, v.replace("M1P", "M1 placebo").replace("M3P", "M3 placebo")))
         y += 1
     zero_line(ax)
@@ -106,7 +109,7 @@ def fig_vs_base(grid, out):
     ax.invert_yaxis()
     ax.grid(axis="x")
     ax.set_xlabel("Test accuracy minus base, same seed (points)")
-    ax.set_title("Every variant against base (seeds 1-5)", loc="left", color=INK)
+    ax.set_title(f"Every variant against base (seeds 1-5, {PROTOCOL[key]})", loc="left", color=INK, fontsize=9)
     save(fig, out, "fig_vs_base")
 
 
@@ -132,29 +135,29 @@ def fig_replication(grid, confirm, confirm2, out):
     save(fig, out, "fig_replication")
 
 
-def fig_acc_vs_ops(grid, out):
+def fig_acc_vs_ops(grid, out, key="test_last"):
     """Mean test accuracy against mean synaptic ops per variant (seeds 1-5)."""
     by = by_variant(grid)
     fig, ax = plt.subplots(figsize=(4.8, 3.2))
-    # label offsets in points, placed by hand so no label covers a point or another label
-    nudge = {"base": (6, -9), "M1": (6, 3), "M1P": (6, -9), "M1+M3": (6, 3), "M3": (-6, 4), "M3P": (6, -9),
-             "M2": (6, 3), "M2+M3": (-6, -9), "M1+M2": (6, 3), "M1+M2+M3": (6, -9), "M1P+M2": (-6, 5)}
-    for v in sorted(by, key=lambda v: v in ("base", "M1+M2")):
+    # label offsets in points, placed by hand for the final-epoch positions so no label covers a point
+    nudge = {"base": (7, -9), "M3": (7, 5), "M3P": (-7, -9), "M1": (7, 2), "M1P": (7, -9), "M1+M3": (7, 3),
+             "M2": (-7, 6), "M2+M3": (-7, -9), "M1+M2": (7, -7), "M1+M2+M3": (-7, 4), "M1P+M2": (7, -6)}
+    key_variants = ("base", "M2", "M1+M2")
+    for v in sorted(by, key=lambda v: v in key_variants):
         runs = list(by[v].values())
-        x = np.mean([r["test"]["eff_synaptic_ops"] for r in runs]) / 1e6
-        y = np.mean([r["test"]["acc"] for r in runs]) * 100
-        color = COLOR.get(v, CONTEXT) if v in ("base", "M1+M2") else CONTEXT
+        x = np.mean([r[key]["eff_synaptic_ops"] for r in runs]) / 1e6
+        y = np.mean([r[key]["acc"] for r in runs]) * 100
+        color = COLOR[v] if v in key_variants else CONTEXT
         ax.scatter([x], [y], s=40, color=color, edgecolors="white", linewidths=1.2, zorder=3)
         name = v.replace("M1P", "M1 placebo").replace("M3P", "M3 placebo")
         dx, dy = nudge.get(v, (6, 4))
         ax.annotate(name, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=8,
-                    ha="right" if dx < 0 else "left", color=INK if v in ("base", "M1+M2") else INK_2)
+                    ha="right" if dx < 0 else "left", color=INK if v in key_variants else INK_2)
     ax.grid(True)
-    ax.set_xlim(2.35, 3.3)
-    ax.set_ylim(70.5, 76.8)
+    ax.margins(x=0.12, y=0.12)
     ax.set_xlabel("Effective synaptic ops per test sample (millions)")
     ax.set_ylabel("Test accuracy (%)")
-    ax.set_title("Accuracy against energy, mean of seeds 1-5", loc="left", color=INK)
+    ax.set_title(f"Accuracy against cost, seeds 1-5, {PROTOCOL[key]}", loc="left", color=INK, fontsize=9)
     save(fig, out, "fig_acc_vs_ops")
 
 
@@ -267,10 +270,12 @@ def main(argv=None):
     args = ap.parse_args(argv)
     res, out = Path(args.results), Path(args.out)
     grid, confirm, confirm2 = (load_runs(res / d) for d in ("runs", "confirm", "confirm2"))
-    fig_effects(grid, out)
-    fig_vs_base(grid, out)
+    grid_rerun = load_runs(res / "runs_rerun")  # identical training, plus final-epoch metrics
+    fig_effects(grid_rerun, out)
+    fig_effects(grid, out, key="test", name="fig_effects_bestval")
+    fig_vs_base(grid_rerun, out)
     fig_replication(grid, confirm, confirm2, out)
-    fig_acc_vs_ops(grid, out)
+    fig_acc_vs_ops(grid_rerun, out)
     fig_learning_curves(grid, out)
     fig_baseline_fix(json.loads((res / "diag/clip0/base_s1.json").read_text()),
                      json.loads((res / "diag/cap0.25/base_s1.json").read_text()), out)

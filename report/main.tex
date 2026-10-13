@@ -34,8 +34,8 @@ seeds with the hypotheses committed before the runs. In the final pre-registered
 seeds), dendrites raised test accuracy by 4.8 points on every seed, almost entirely on speakers
 never seen in training. Adding neuromodulation left accuracy unchanged (equivalent within
 $\pm1.5$ points) but cut the dendrites' extra synaptic operations by 15\%, back to the baseline's
-cost. A placebo with shuffled weights saved as much, so the saving comes from reweighting the
-training samples, not from surprise. The astrocyte gate had no effect, and stronger gates only hurt.
+cost. A placebo with shuffled weights produced most of that saving, so it comes mainly from
+reweighting the training samples rather than from surprise. The astrocyte gate had no effect, and stronger gates only hurt.
 An apparent synergy between neuromodulation and dendrites, seen when models were selected on two
 validation speakers, disappeared once we compared final-epoch weights: checkpoint selection on a
 small validation set produced a spurious effect.
@@ -141,8 +141,7 @@ level per cluster instead of activity, which matches the real gate's persistent 
 \subsection{Training, tuning and statistics}
 All variants use Adam (learning rate $10^{-3}$), batch 128 and 50 epochs. Within a seed, all variants
 share initialisation and data order (paired design). Runs are bit-for-bit reproducible at a fixed CPU
-thread count (re-running 24 earlier runs gave identical results \pending{update count after the grid
-re-run}); all comparisons use the same thread count.
+thread count (re-running 79 earlier runs, including the whole grid, gave bit-identical results); all comparisons use the same thread count.
 Shared settings were tuned on the baseline only. Mechanism settings received an equal budget: four
 settings each for M2 (saturation 0.25--2) and M3 (direction $\pm1$, gain 1 or 2), on tuning seeds
 101--102 that are never used for evaluation, scored on validation accuracy; M1 has no free setting.
@@ -167,12 +166,15 @@ that this choice matters, and the final confirmation therefore uses final-epoch 
 
 \subsection{Factorial grid (seeds 1--5)}
 Table~\ref{tab:grid} lists all eight variants and three controls under both protocols, and
-Figure~\ref{fig:effects} shows the factorial effects. \pending{final-epoch factorial effects from the
-grid re-run.} Under the best-validation protocol no accuracy effect survives correction (M1
-$+1.7$ points, Holm $p = 0.11$; M2 $+2.4$, $p = 0.64$; M3 $+0.1$; all interactions span zero), while
-the cost effects are clear: M1 cuts synaptic operations by 0.33M per sample ($-12\%$; hidden spikes
-$-31\%$, Holm $p < 0.001$) and M2 adds 0.37M ($+14\%$, $p = 0.004$). Of the baseline's 2.78M
-operations, 1.66M come from input spikes and are the same for every variant.
+Figure~\ref{fig:effects} shows the factorial effects with final-epoch weights. Only dendrites change
+accuracy: M2's main effect is $+6.0$ points (t95 $[+4.0, +7.9]$, Holm $p = 0.008$), $+7.0$ on unseen
+speakers, while M1 ($+0.3$) and M3 ($+0.2$) have none, and no interaction survives correction
+(M1$\times$M2 $+1.7$, $[-1.2, +4.7]$; M2$\times$M3 $-1.3$, $[-2.3, -0.3]$, Holm $p = 0.16$). On cost,
+M1 cuts synaptic operations by 0.44M per sample (Holm $p < 0.001$) and M2 adds 0.31M
+($p = 0.001$). Of the baseline's 2.84M operations, 1.66M come from input spikes and are the same for
+every variant. At best-validation checkpoints the same grid showed no accuracy effect surviving
+correction (M2 $+2.4$, Holm $p = 0.64$; Appendix Figure~\ref{fig:effects-bestval}), because
+checkpoint noise hid the dendrites' effect (Section~\ref{sec:checkpoint}).
 
 \begin{table}[htb]
 \centering
@@ -185,18 +187,18 @@ the final epoch. Controls below the rule.}
 \toprule
 Variant & Best-val ckpt (\%) & Final epoch (\%) & Unseen spk. & Ops (M) \\
 \midrule
-base      & $71.6 \pm 0.8$ & \pending{} & \pending{} & \pending{} \\
-M1        & $71.8 \pm 2.5$ & \pending{} & \pending{} & \pending{} \\
-M2        & $73.1 \pm 0.4$ & \pending{} & \pending{} & \pending{} \\
-M3        & $71.7 \pm 1.5$ & \pending{} & \pending{} & \pending{} \\
-M1+M2     & $76.2 \pm 2.8$ & \pending{} & \pending{} & \pending{} \\
-M1+M3     & $72.9 \pm 1.3$ & \pending{} & \pending{} & \pending{} \\
-M2+M3     & $72.9 \pm 2.3$ & \pending{} & \pending{} & \pending{} \\
-M1+M2+M3  & $75.4 \pm 5.4$ & \pending{} & \pending{} & \pending{} \\
+base      & $71.6 \pm 0.8$ & $71.2 \pm 1.8$ & 67.4 & 2.84 \\
+M1        & $71.8 \pm 2.5$ & $70.0 \pm 1.7$ & 66.0 & 2.41 \\
+M2        & $73.1 \pm 0.4$ & $76.9 \pm 1.5$ & 74.0 & 3.18 \\
+M3        & $71.7 \pm 1.5$ & $71.4 \pm 1.3$ & 67.5 & 2.84 \\
+M1+M2     & $76.2 \pm 2.8$ & $77.5 \pm 2.4$ & 74.7 & 2.71 \\
+M1+M3     & $72.9 \pm 1.3$ & $71.4 \pm 0.5$ & 67.5 & 2.43 \\
+M2+M3     & $72.9 \pm 2.3$ & $75.9 \pm 1.3$ & 72.8 & 3.17 \\
+M1+M2+M3  & $75.4 \pm 5.4$ & $77.6 \pm 1.3$ & 74.8 & 2.70 \\
 \midrule
-M1P (placebo)        & $70.9 \pm 1.8$ & \pending{} & \pending{} & \pending{} \\
-M3P (placebo)        & $71.0 \pm 2.1$ & \pending{} & \pending{} & \pending{} \\
-M1P+M2 (post hoc)    & $74.0 \pm 2.6$ & \pending{} & \pending{} & \pending{} \\
+M1P (placebo)        & $70.9 \pm 1.8$ & $69.6 \pm 1.9$ & 65.9 & 2.40 \\
+M3P (placebo)        & $71.0 \pm 2.1$ & $71.2 \pm 1.1$ & 67.2 & 2.81 \\
+M1P+M2 (post hoc)    & $74.0 \pm 2.6$ & $76.6 \pm 3.8$ & 73.9 & 2.83 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -205,16 +207,36 @@ M1P+M2 (post hoc)    & $74.0 \pm 2.6$ & \pending{} & \pending{} & \pending{} \\
 \centering
 \includegraphics[width=\linewidth]{fig_effects.pdf}
 \caption{Factorial main effects and interactions with 95\% t-intervals (seeds 1--5), on test accuracy
-and on synaptic operations. Interactions are differences of differences. \pending{protocol}}
+and on synaptic operations. Final-epoch weights. Interactions are differences of differences.}
 \label{fig:effects}
 \end{figure}
 
 \subsection{Placebos: what is specific to each mechanism?}
-M1's saving in synaptic operations is not specific to surprise: the shuffled-weight placebo saves as
-much ($-0.32$M vs the baseline, $p = 0.003$; M1 vs M1P $-0.03$M, $p = 0.38$). Reweighting the
-per-sample losses with that spread lowers activity regardless of which samples get the large
-weights. M3 is indistinguishable from its placebo on every metric (accuracy $+0.7$, $p = 0.55$).
-\pending{confirm both statements under the final-epoch protocol.}
+M1's saving in synaptic operations is mostly not specific to surprise (final-epoch weights, seeds
+1--5). Without dendrites, the shuffled-weight placebo saves exactly as much (M1P vs the baseline
+$-0.43$M, $p < 0.001$; M1 vs M1P $+0.01$M, $p = 0.89$); reweighting the per-sample losses with that
+spread lowers activity regardless of which samples get the large weights. With dendrites, the placebo
+achieves about three quarters of the saving (M1P+M2 vs M2 $-0.35$M; M1+M2 vs M2 $-0.48$M), and real
+surprise weighting saves a further 0.12M ($p < 0.001$, 5/5 seeds; not pre-registered). M1 alone does
+not raise accuracy ($-1.3$ points vs the baseline, $p = 0.049$ uncorrected). M3 is indistinguishable
+from its placebo on every metric (accuracy $+0.2$, operations $+0.02$M, both $p > 0.7$).
+Figure~\ref{fig:vsbase} shows every variant against the baseline and the accuracy--cost trade-off: the
+variants with dendrites sit about five points higher, and adding M1 moves them left, to the
+baseline's cost.
+
+\begin{figure}[htb]
+\centering
+\begin{minipage}[b]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{fig_vs_base.pdf}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.495\linewidth}\centering
+\includegraphics[width=\linewidth]{fig_acc_vs_ops.pdf}
+\end{minipage}
+\caption{Final-epoch weights, seeds 1--5. Left: each variant minus the baseline on the same seed;
+small dots are seeds, large dots and bars the mean and its 95\% t-interval. Right: mean test accuracy
+against mean synaptic operations per variant.}
+\label{fig:vsbase}
+\end{figure}
 
 \subsection{An apparent synergy, and why it disappeared}\label{sec:checkpoint}
 At best-validation checkpoints, M1+M2 looked like the standout: $+4.6$ points over the baseline in
@@ -300,11 +322,11 @@ from training, with no change on seen speakers. A saturating branch caps how muc
 input channels can drive a neuron, which plausibly makes the network rely less on speaker-specific
 detail. We did not test this mechanism directly.
 
-\paragraph{Neuromodulation pays for the dendrites.} Dendrites raise activity and cost (+14--16\%
-synaptic operations); surprise weighting lowers them by about the same amount without changing
-accuracy, so the combination has the dendrites' accuracy at the baseline's cost. The saving is a
-property of reweighting the training samples rather than of surprise, since shuffled weights save as
-much. M1 resembles hard-example weighting such as the focal loss \citep{lin2017focal}; its effect
+\paragraph{Neuromodulation pays for the dendrites.} Dendrites raise activity and cost (+12--16\%
+synaptic operations across our experiments); surprise weighting lowers them by about the same amount without changing
+accuracy, so the combination has the dendrites' accuracy at the baseline's cost. The saving comes
+mainly from reweighting the training samples rather than from surprise: shuffled weights reproduce
+all of it without dendrites and about three quarters of it with them. M1 resembles hard-example weighting such as the focal loss \citep{lin2017focal}; its effect
 here is on activity, not accuracy.
 
 \paragraph{Checkpoint selection can manufacture effects.} Selecting weights on two validation
@@ -323,15 +345,16 @@ if anything favours it. Synaptic operations and energy are hardware-independent 
 measurements, and about 60\% of operations are fixed by the input. Several analyses (the M1P+M2
 control, the activity test, the final-epoch protocol) were designed after earlier results were seen;
 each was then tested on fresh seeds with the test committed in advance, but the sequence of choices
-was data-driven. The surprise-specific part of M1's effect on cost was not tested at final epoch.
+was data-driven. The small surprise-specific part of M1's saving with dendrites (0.12M) comes from five seeds and
+was not pre-registered.
 
 % =============================================================================================
 \section{Conclusion}
 Of three brain-inspired mechanisms added to a recurrent SNN on SHD, dendritic branches gave the only
 accuracy gain, about five points, on speakers never seen in training. Neuromodulation added no
 accuracy but removed the dendrites' extra synaptic operations, so the two together match the
-dendrites' accuracy at the baseline's cost; this saving comes from reweighting the training samples,
-not from surprise. The astrocyte gate never helped. Methodologically, the study shows why fresh-seed
+dendrites' accuracy at the baseline's cost; this saving comes mainly from reweighting the training
+samples rather than from surprise. The astrocyte gate never helped. Methodologically, the study shows why fresh-seed
 confirmation and a robust evaluation protocol matter: the effect that looked largest at first was
 produced by checkpoint selection, and the effect that held was clearer under a better protocol.
 
@@ -352,6 +375,13 @@ and the scripts that produce all tables and figures are in the project repositor
 \caption{Largest gradient norm per epoch for the recurrent baseline (seed 1) without a fix and with
 the recurrent gain capped at 0.25 (log scale).}
 \label{fig:baseline}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig_effects_bestval.pdf}
+\caption{Factorial effects as in Figure~\ref{fig:effects}, but at best-validation checkpoints.}
+\label{fig:effects-bestval}
 \end{figure}
 
 \begin{figure}[h]

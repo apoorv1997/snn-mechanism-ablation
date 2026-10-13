@@ -24,40 +24,30 @@ they overlap and interfere? Mechanisms: M1 neuromodulation, M2 dendrites, M3 ast
 - **H3**: astrocytes help memory more than single-task accuracy. Needs a continual-learning task.
   Stretch goal; not run.
 
-## A2. Status and main findings (as of 2026-10-12)
+## A2. Status and main findings (as of 2026-10-13)
 
-Done: code (44 unit tests), baseline stabilised, mechanism settings tuned, full 2^3 grid with
-placebos (50 runs), post-hoc control (5 runs), confirmation 1 (20 runs), confirmation 2 (24 runs,
-pre-registered, seeds 11-22). 99 evaluation runs in total (plus 16 tuning runs).
+Done: code (53 unit tests), baseline stabilised, mechanisms tuned, full 2^3 grid with placebos,
+three fresh-seed confirmations (the last two pre-registered against best-val and final-epoch
+protocols), activity test, M3 strength check, grid re-run with final-epoch metrics. 79 earlier runs
+re-run with bit-identical results. Report drafted (report/main.pdf); only author names and the repo
+link are pending.
 
-1. **H1 not supported.** M2 main effect +2.4 test points (t95 [-0.8, +5.6], Holm p 0.64). M2 alone vs
-   base +1.5 (all 5 seeds positive, Holm p 0.087); on fresh seeds 6-10 +1.1 (p 0.61); pooled over
-   10 seeds +1.3 (t95 [-0.8, +3.4]). M2 has the largest main effect of the three in point estimate,
-   but it is not significant and far below +5. Our M2 is a saturating branch, not Zheng's dendritic
-   time constants, so the comparison is loose.
-2. **H2 cannot be tested as framed.** M3 has no measurable effect on any metric at its tuned setting
-   (main effect +0.05 points, ops -0.00M; M3 equals its placebo), so there is nothing for M1 to
-   overlap with. M1 x M3 interaction +0.2 (t95 [-2.4, +2.8]). The M3 check (A10.6) shows M3 is not
-   inert: stronger gates make validation worse step by step (gain 8: -2.3 points, 3/3 seeds), but no
-   setting helps. So the null is "does not help on SHD", not "too weak to do anything".
-3. **Unplanned, then confirmed: M1+M2 together beat base.** Discovered in the grid (+4.6 points, all
-   5 seeds, Holm p 0.059). Confirmation 1 (seeds 6-10): +2.5, 4/5, Holm p 0.29, not significant.
-   **Confirmation 2 (pre-registered, seeds 11-22): +3.05 points, t(11) = 2.62, p = 0.024, t95
-   [+0.48, +5.62], 10/12 seeds -> confirmed.** Best estimate from the 17 confirmation seeds (6-22):
-   +2.9 points (t95 [+1.0, +4.8], 14/17); on unseen speakers +3.4 ([+1.6, +5.1]).
-   Cost: +5.4% synaptic ops over base (seeds 6-22: +0.15M, t95 [+0.07, +0.22]). In seeds 1-5 the
-   two were equal (2.78M each), so "same energy as base" does not hold in general.
-4. **Surprise-specific part of M1+M2 not confirmed.** M1+M2 vs M1P+M2 (shuffled weights): +2.2 on
-   seeds 1-5 (p 0.016, post hoc), +1.4 on seeds 6-10 (p 0.42); pooled +1.8 (t95 [+0.0, +3.7]).
-5. **Energy.** M1 cuts synaptic ops by 0.33M per sample (-12%; hidden spikes -31%), p < 0.001. Its
-   placebo cuts them as much (-0.32M), so the saving comes from reweighting per-sample losses, not
-   from surprise. M2 adds 0.37M ops (+14%), p 0.004. M1+M2 lands back at base level.
-6. **New speakers are the accuracy limit.** Base: 91.8% on speakers seen in training vs 68.0% on
-   unseen ones (84.8% of the test set).
-7. **First estimates shrank on fresh seeds** (M1+M2 vs base 4.6 -> 2.5 -> 3.05; vs placebo 2.2 ->
-   1.4), as expected when the best-looking result is picked from many. Seed-to-seed SD: base 1.7
-   over 22 seeds (0.8 in seeds 1-5 alone), mechanism variants up to 5.4; the pilot's 0.76 used for
-   planning was too optimistic.
+Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.9):
+1. **Dendrites (M2) carry the accuracy gain: +4.75 points over base, 12/12 seeds**, almost all on
+   unseen speakers (+5.6; seen +0.2). Grid at final epoch agrees: M2 main effect +6.0 (Holm p 0.008).
+   H1 supported.
+2. **Neuromodulation (M1) adds no accuracy** (M1+M2 equivalent to M2 within +-1.5, TOST p 0.039) **but
+   cuts M2's synaptic ops by 15%** (12/12 seeds), back to base cost. M1+M2 = M2's accuracy at base cost.
+3. **M1's cost saving comes mainly from reweighting**: the shuffled-weight placebo reproduces all of it
+   without M2 and about three quarters with M2 (grid, final epoch; A10.10).
+4. **M3 has no effect**; stronger gates only lower accuracy (A10.6). H2 cannot be tested; H3 not run.
+5. **The earlier "M1 helps only with M2" synergy was a checkpoint-selection artifact**: best-val
+   checkpoints chosen on 2 validation speakers generalise unevenly (M2's 3.5 points below its own
+   final epoch, M1+M2's 1.6, base's 0.7; A10.8). The best-val pre-registered test (M1+M2 > base,
+   p 0.024) was right that the combination helps, but the credit belongs to M2.
+6. **Lowering activity alone does not help** (activity test, A10.7): the exploratory spikes-accuracy
+   correlation was not causal.
+7. Base reaches 71.8 ± 1.7 (best-val, 22 seeds), matching the SHD reference 71.4 ± 1.9.
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-12)
 
@@ -618,10 +608,36 @@ Secondary: M1+M2 - base +4.94 accuracy (12/12), ops -0.047M (p 0.059, about equa
 +5.57 (12/12), seen +0.17 (p 0.52); best-val checkpoint: M2 - base +3.09 (p 0.005), M1+M2 - M2 +0.55
 (p 0.56), M1+M2 - base +3.64 (p 0.006).
 
-### A10.10 Grid re-run with final-epoch metrics (seeds 1-5, RUNNING)
+### A10.10 Grid re-run with final-epoch metrics (seeds 1-5)
 
-Deterministic re-run of the full grid plus controls into results/runs_rerun (must reproduce
-results/runs bit-for-bit); adds final-epoch test metrics for the factorial analysis.
+results/runs_rerun: all 55 runs (8 variants + M1P, M3P, M1P+M2) bit-identical to results/runs (test
+metrics, best epoch, every epoch's val accuracy); adds final-epoch metrics.
+
+| variant | final-epoch test | unseen | ops | sparsity |
+|---|---|---|---|---|
+| base | 71.2 ± 1.8 | 67.4 | 2.84M | 0.861 |
+| M1 | 70.0 ± 1.7 | 66.0 | 2.41M | 0.912 |
+| M2 | 76.9 ± 1.5 | 74.0 | 3.18M | 0.821 |
+| M3 | 71.4 ± 1.3 | 67.5 | 2.84M | 0.862 |
+| M1+M2 | 77.5 ± 2.4 | 74.7 | 2.71M | 0.877 |
+| M1+M3 | 71.4 ± 0.5 | 67.5 | 2.43M | 0.910 |
+| M2+M3 | 75.9 ± 1.3 | 72.8 | 3.17M | 0.822 |
+| M1+M2+M3 | 77.6 ± 1.3 | 74.8 | 2.70M | 0.878 |
+| M1P | 69.6 ± 1.9 | 65.9 | 2.40M | 0.913 |
+| M3P | 71.2 ± 1.1 | 67.2 | 2.81M | 0.864 |
+| M1P+M2 | 76.6 ± 3.8 | 73.9 | 2.83M | 0.862 |
+
+Final-epoch factorial (accuracy, points; Holm over 7): M1 +0.27 [-0.15, +0.69] (0.74); **M2 +5.97
+[+4.00, +7.94] (0.008)**; M3 +0.17 (1.0); M1xM2 +1.74 [-1.24, +4.73] (0.74); M1xM3 +1.17 (0.74);
+M2xM3 -1.25 [-2.25, -0.25] (raw 0.026, Holm 0.16); M1xM2xM3 -0.27 (1.0). Unseen speakers: M2 +7.00
+(Holm 0.009). Ops (millions): **M1 -0.44 [-0.49, -0.40] (Holm 0.0001)**; **M2 +0.31 [+0.24, +0.38]
+(0.0014)**; M3 -0.00; interactions n.s.
+Placebos at final epoch: M1 - M1P ops +0.006M (p 0.89), acc +0.4 (p 0.80); M1P - base ops -0.43M
+(p 0.0004); M1 - base acc -1.25 (p 0.049, 1/5, uncorrected) and ops -0.43M; M3 - M3P acc +0.2, ops
++0.02M (both p > 0.7); M1+M2 - M1P+M2 ops -0.12M (p 0.0008, 5/5), acc +0.9 (p 0.63); M1P+M2 - M2 ops
+-0.35M (p 0.0002); M1+M2 - M2 acc +0.6 (p 0.61), ops -0.475M; M2 - base acc +5.65 (p 0.008, 5/5).
+Reading: final-epoch grid agrees with confirmation 3. The placebo reproduces all of M1's ops saving
+without M2 and about 3/4 of it with M2 (real M1 saves 0.12M more there; 5 seeds, not pre-registered).
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -717,7 +733,7 @@ Python 3.12.9, torch 2.9.0, snntorch 1.0.0, numpy 2.1.3, scipy 1.18.1, h5py 3.13
 | confirmation 2 | `python -m snnablate.grid --seeds 11 12 13 14 15 16 17 18 19 20 21 22 --variants base M1+M2 --workers 4 --out results/confirm2` | `results/confirm2/` |
 | analysis | `python -m snnablate.analyze results/runs [--metric eff_synaptic_ops] [--split val]` | stdout |
 | tables in A10 | `python -m snnablate.tables` | stdout (markdown) |
-| report figures | `python -m snnablate.figures` | `figures/*.pdf`, `figures/*.png` |
+| report figures | `python -m snnablate.figures` (needs results/runs_rerun, confirm3, confirm2_rerun) | `figures/*.pdf`, `figures/*.png` |
 
 Per-run logs: `results/logs/<variant>_s<seed>.log`. Diagnostics: `results/diag/`.
 
@@ -1120,3 +1136,12 @@ Final-epoch weights, seeds 35-46: C1 M2 - base +4.75 (t(11) 7.94, Holm 1.4e-5, 1
 within +-1.5 (mean +0.20, 90% CI [-1.01, +1.40], TOST Holm 0.039); C3 M1+M2 - M2 ops -0.50M (-15.4%,
 Holm 1.1e-9, 12/12). The gain is on unseen speakers (+5.6), not seen (+0.2). Grid re-run (seeds 1-5)
 continues in the same queue.
+
+## 2026-10-13: grid re-run (final-epoch factorial) and report rewritten
+
+results/runs_rerun: 55/55 bit-identical to the original grid (79 re-runs identical in total). Final-epoch
+factorial: only M2 changes accuracy (+6.0, Holm 0.008); M1 -0.44M ops, M2 +0.31M ops. Placebo matches
+all of M1's ops saving without M2, about 3/4 with M2. Report rewritten around the confirmed result
+("Dendrites help, neuromodulation pays for them"); main figures now use final-epoch weights
+(fig_effects, fig_vs_base, fig_acc_vs_ops from results/runs_rerun), best-val versions in the appendix;
+new figures fig_confirmation3 and fig_checkpoint. A2 rewritten.
