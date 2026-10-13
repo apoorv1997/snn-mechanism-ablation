@@ -14,6 +14,25 @@ Spiking Heidelberg Digits (SHD), 5 paired seeds each, and compared on accuracy a
 (effective synaptic operations). A factorial analysis gives each mechanism's main effect and each
 interaction, with bootstrap confidence intervals.
 
+## Results
+
+Confirmed in a pre-registered test on 12 fresh seeds (final-epoch weights):
+
+- **Dendrites (M2) add +4.8 test-accuracy points over the baseline on every seed**, almost all on
+  speakers never seen in training.
+- **Neuromodulation (M1) adds no accuracy but cuts the dendrites' synaptic operations by 15%**, so
+  M1+M2 has M2's accuracy at the baseline's cost. Most of that saving comes from reweighting the
+  training samples (a shuffled-weight placebo reproduces it), not from surprise.
+- **The astrocyte gate (M3) has no effect**; stronger gates only hurt.
+- An apparent M1 × M2 synergy at best-validation checkpoints was produced by checkpoint selection on
+  two validation speakers.
+
+![Pre-registered confirmation](figures/fig_confirmation3.png)
+
+Full write-up: [`report/main.pdf`](report/main.pdf). Every number, method detail and decision:
+[`notes.md`](notes.md). Every run's results are in `results/`, and
+`python -m snnablate.tables` / `python -m snnablate.figures` rebuild all tables and figures.
+
 ## Setup
 
 ```bash

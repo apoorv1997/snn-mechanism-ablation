@@ -49,7 +49,7 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    correlation was not causal.
 7. Base reaches 71.8 ± 1.7 (best-val, 22 seeds), matching the SHD reference 71.4 ± 1.9.
 
-## A2b. Phase map against the proposal timeline (as of 2026-10-12)
+## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
 |---|---|---|
@@ -57,16 +57,14 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 | Wk 5-6 | M1 changes the update direction (unit test) | done |
 | Wk 7-8 | M2 parameter count matches base | done (250,132 in every variant) |
 | Wk 9-10 | M3 changes update size after Adam | done; placebo fixed; strength check (A10.6) |
-| Wk 11-12 | all 40 runs, logging accuracy and SynOps | done: 99 evaluation runs (grid, placebos, control, 2 confirmations) |
-| Wk 13 | analysis; H1 and H2 answered | done: H1 not supported; H2 untestable (M3 never helps); M1+M2 > base confirmed |
-| extra | why M1 needs M2 (activity test) | running (A10.7) |
-| Wk 14-15 | report, H3 stretch goal, buffer | not started |
+| Wk 11-12 | all 40 runs, logging accuracy and SynOps | done: grid + controls + 3 confirmations + activity test + re-runs |
+| Wk 13 | analysis; H1 and H2 answered | done: H1 supported (final epoch); H2 untestable (M3 never helps) |
+| Wk 14-15 | report, H3 stretch goal, buffer | report drafted (report/main.pdf); H3 not run |
 
-Pending: activity test analysis; results write-up and report figures (main remaining work); back up
-results/ (raw runs exist only on one laptop); add teammates to the GitHub repo. Optional: H3
-(continual learning; overlaps with Idea 2), 26-seed surprise-specific test, better validation.
-To confirm (not visible from the repo): report due date and any midpoint check-in, whether Idea 1
-was the idea chosen after the pitch talks, report format and length, who writes which parts.
+Pending: author names and repository link in the report; team review of the draft; add teammates
+to the GitHub repo; verify citation details (Dong & He 2026, Tian et al. 2025 carry surnames only).
+Optional: H3 (continual learning; overlaps with Idea 2).
+To confirm (not visible from the repo): report due date, format and length; who presents what.
 
 ## A3. Data: Spiking Heidelberg Digits (SHD; Cramer et al. 2020)
 
