@@ -18,7 +18,7 @@
 
 \title{Dendrites Help, Neuromodulation Pays for Them\\
 \large A factorial ablation of three brain-inspired mechanisms in a recurrent spiking network}
-\author{Team 1 \\ \pending{author names}}
+\author{Apoorv Bankey \\ Rutgers University--New Brunswick}
 \date{}
 
 \begin{document}
@@ -53,10 +53,10 @@ on its own. Whether they help \emph{together}, or overlap and interfere, has not
 one protocol.
 
 We ran a full $2^3$ factorial ablation of the three mechanisms in a recurrent SNN on SHD
-\citep{cramer2020shd}. Our proposal stated three hypotheses:
+\citep{cramer2022shd}. Our proposal stated three hypotheses:
 \begin{itemize}
-\item \textbf{H1}: dendrites give the biggest accuracy gain (prior work reports about +5 points on
-  SHD from dendritic time constants; \citealp{zheng2024dendritic}).
+\item \textbf{H1}: dendrites give the biggest accuracy gain (in a controlled comparison, dendritic
+  time constants added 4.65 points on SHD; \citealp{zheng2024dendritic}).
 \item \textbf{H2}: neuromodulation and the astrocyte gate partly overlap, since both change how the
   network learns, so their interaction is negative.
 \item \textbf{H3}: astrocytes help memory more than single-task accuracy (a continual-learning
@@ -75,7 +75,7 @@ survive, and the one that did was clearer than any single-grid analysis suggeste
 
 \paragraph{Training SNNs.} We train with backpropagation through time and a surrogate gradient for
 the spike non-linearity \citep{neftci2019surrogate}, using snnTorch \citep{eshraghian2023snntorch}
-and Adam \citep{kingma2015adam}. SHD \citep{cramer2020shd} is a standard temporal benchmark; its
+and Adam \citep{kingma2015adam}. SHD \citep{cramer2022shd} is a standard temporal benchmark; its
 reference recurrent SNN reaches $71.4 \pm 1.9\%$.
 
 \paragraph{The three mechanisms.} Three-factor learning rules gate plasticity with a neuromodulatory
@@ -311,9 +311,9 @@ setting helped.
 \section{Discussion}
 
 \paragraph{Hypotheses.} H1 is supported: dendrites give the largest and only accuracy gain, $+4.8$
-points in the pre-registered test, close to the $\sim$5 points reported for dendritic time constants
-\citep{zheng2024dendritic} even though our branch is a static saturation rather than a temporal
-mechanism. H2 cannot be tested as framed: M3 never helps, so there is nothing for neuromodulation to
+points in the pre-registered test, close to the 4.65 points that \citet{zheng2024dendritic} report
+for dendritic time constants in a controlled feed-forward comparison, even though our branch is a
+static saturation rather than a temporal mechanism and the networks differ. H2 cannot be tested as framed: M3 never helps, so there is nothing for neuromodulation to
 overlap with. H3 was not run; since astrocyte gating mattered mainly for continual learning in prior
 work \citep{dong2026agmp}, a memory task is the natural place to test it.
 

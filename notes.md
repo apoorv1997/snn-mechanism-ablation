@@ -17,8 +17,9 @@ How this file works
 Question: do three brain-inspired mechanisms help a spiking neural network (SNN) when combined, or do
 they overlap and interfere? Mechanisms: M1 neuromodulation, M2 dendrites, M3 astrocyte gate.
 
-- **H1**: dendrites (M2) give the biggest accuracy gain. Zheng et al. (2024) report about +5 points on
-  SHD from dendritic time constants. Tested by M2's main effect.
+- **H1**: dendrites (M2) give the biggest accuracy gain. Zheng et al. (2024), in a controlled
+  comparison (their Fig. 3f), report +4.65 points on SHD from dendritic time constants (one-branch
+  feed-forward network vs a plain one). Tested by M2's main effect.
 - **H2**: neuromodulation (M1) and astrocytes (M3) partly overlap, because both change how the network
   learns. Prediction: a negative M1 x M3 interaction.
 - **H3**: astrocytes help memory more than single-task accuracy. Needs a continual-learning task.
@@ -61,10 +62,9 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 | Wk 13 | analysis; H1 and H2 answered | done: H1 supported (final epoch); H2 untestable (M3 never helps) |
 | Wk 14-15 | report, H3 stretch goal, buffer | report drafted (report/main.pdf); H3 not run |
 
-Pending: author names and repository link in the report; team review of the draft; add teammates
-to the GitHub repo; verify citation details (Dong & He 2026, Tian et al. 2025 carry surnames only).
+Pending: repository link in the report (the repo is private). Citations verified 2026-10-13.
 Optional: H3 (continual learning; overlaps with Idea 2).
-To confirm (not visible from the repo): report due date, format and length; who presents what.
+To confirm (not visible from the repo): report due date, format and length.
 
 ## A3. Data: Spiking Heidelberg Digits (SHD; Cramer et al. 2020)
 
@@ -578,8 +578,8 @@ the whole accuracy gain (+4.6, almost all on unseen speakers), and M1 adds no ac
 cost: M1+M2 runs at base-level synaptic ops (2.78M vs M2's 3.28M, -15%). The "M1 helps only with M2"
 synergy seen at best-val checkpoints is largely a checkpoint-selection artifact: M2's best-val
 checkpoints sit 3.5 points below its own final epoch on test, M1+M2's only 1.6 below.**
-This reverses the H1 verdict under final-epoch evaluation (supported: +4.6, close to the ~+5 of Zheng
-et al. 2024). Needs a pre-registered confirmation on fresh seeds before it leads the report.
+This reverses the H1 verdict under final-epoch evaluation (supported: +4.6, close to the +4.65 of
+Zheng et al. 2024). Needs a pre-registered confirmation on fresh seeds before it leads the report.
 
 ### A10.9 Confirmation 3: final-epoch protocol, seeds 35-46 (pre-registered) -> ALL THREE CONFIRMED
 
@@ -700,7 +700,7 @@ without M2 and about 3/4 of it with M2 (real M1 saves 0.12M more there; 5 seeds,
 
 - Report framing: M1+M2 > base is the one confirmed effect (+3 points, about +5% ops). The
   surprise-specific share (vs M1P+M2) is not confirmed; M1's ops saving is not surprise-specific.
-- The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) if the team wants it settled.
+- The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) to settle.
 - Why does M1 help only together with M2? The activity explanation was tested and rejected (A10.7):
   matching M2's activity to M1+M2's with a spike penalty gave no gain (-0.1 points).
 - Is the M1+M2 advantage partly a checkpoint-choice effect? Final-epoch weights beat the best-val
@@ -744,8 +744,8 @@ Training code and `configs/base.yaml` are unchanged from `5db1843` to the confir
 
 ## A16. References
 
-- Cramer, Stradmann, Schemmel & Zenke (2020). The Heidelberg spiking data sets for the systematic
-  evaluation of spiking neural networks. IEEE TNNLS.
+- Cramer, Stradmann, Schemmel & Zenke (2022; online 2020). The Heidelberg spiking data sets for the
+  systematic evaluation of spiking neural networks. IEEE TNNLS 33(7):2744-2757.
 - Zheng et al. (2024). Temporal dendritic heterogeneity incorporated with spiking neural networks for
   learning multi-timescale dynamics. Nature Communications.
 - Yik et al. (2025). The neurobench framework for benchmarking neuromorphic computing algorithms and
@@ -760,8 +760,9 @@ Training code and `configs/base.yaml` are unchanged from `5db1843` to the confir
   synaptic plasticity. Journal of Biological Physics.
 - Frémaux & Gerstner (2016). Neuromodulated STDP, and theory of three-factor learning rules.
   Frontiers in Neural Circuits.
-- Dong & He (2026). Astrocyte-gated multi-timescale plasticity for online continual learning in deep
-  spiking neural networks. Frontiers in Neuroscience.
+- Dong, Zhengshan & He, Wude (2026). Astrocyte-gated multi-timescale plasticity for online continual
+  learning in deep spiking neural networks. Frontiers in Neuroscience 19:1768235. Their Table 3: gate
+  ablation costs -0.6 points on SHD (80.1 vs 79.5) and -31.3 on Split N-MNIST (A5 82.6 vs 51.3).
 - Neftci, Mostafa & Zenke (2019). Surrogate gradient learning in spiking neural networks. IEEE Signal
   Processing Magazine.
 - Kingma & Ba (2015). Adam: a method for stochastic optimization. ICLR.
@@ -1143,3 +1144,13 @@ all of M1's ops saving without M2, about 3/4 with M2. Report rewritten around th
 ("Dendrites help, neuromodulation pays for them"); main figures now use final-epoch weights
 (fig_effects, fig_vs_base, fig_acc_vs_ops from results/runs_rerun), best-val versions in the appendix;
 new figures fig_confirmation3 and fig_checkpoint. A2 rewritten.
+
+## 2026-10-13: citations verified; sole author
+
+Every reference checked against its source (bibliographic records, PMC, publisher pages). Fixes: Cramer
+et al. is IEEE TNNLS 33(7):2744-2757, 2022 (online 2020); Dong & He = Zhengshan Dong, Wude He, Front.
+Neurosci. 19:1768235 (2026); Tian et al. = Yuchen Tian, Samuel Tensingh, Jason Eshraghian, Nhan Duy
+Truong, Omid Kavehei, TMLR 2025 (arXiv:2512.07194). Claims about cited work checked: AGMP's gate matters
+for continual learning (-31.3) and barely on SHD (-0.6), as stated; Zheng et al.'s controlled dendritic
+gain is +4.65 points (Fig. 3f), so "about +5" was replaced by 4.65 in the report and here.
+The project has a single author (Apoorv Bankey); team references removed from README, report and notes.

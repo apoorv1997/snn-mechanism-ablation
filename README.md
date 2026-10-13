@@ -1,6 +1,6 @@
 # snn-mechanism-ablation
 
-**Idea 1 (Team 1, Brain-Inspired Computing):** do three brain-inspired mechanisms help a spiking neural network
+**Idea 1 (Brain-Inspired Computing course project):** do three brain-inspired mechanisms help a spiking neural network
 when combined, or do they overlap and interfere?
 
 | Mechanism | What it changes | How it is built |
