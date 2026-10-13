@@ -547,6 +547,33 @@ explain part of M1+M2's advantage. Sensitivity check started: confirmation 2 (ba
 11-22) re-run with the current code, which reproduces training exactly (verified bit-identical,
 2026-10-12) and also records final-epoch test accuracy -> results/confirm2_rerun.
 
+### A10.8 Checkpoint sensitivity: best-validation checkpoint vs final-epoch weights (exploratory)
+
+Decided after the activity test showed final-epoch weights beating the best-val checkpoint on test.
+Not pre-registered. Confirmation 2 (base, M1+M2, seeds 11-22) re-run with the current code into
+results/confirm2_rerun: **all 24 runs bit-identical to the originals** (test metrics, best epoch,
+every epoch's val accuracy), so the pipeline is deterministic at a fixed thread count; the re-run adds
+the final-epoch test metrics.
+
+| seeds 11-22 | best-val ckpt test | final-epoch test | final-epoch unseen | final-epoch ops |
+|---|---|---|---|---|
+| base | 71.61 | 72.28 | 68.53 | 2.83M |
+| M1+M2 | 74.66 | 76.21 | 73.22 | 2.78M |
+
+| M1+M2 - base | difference | t(11) | p | t95 | seeds won |
+|---|---|---|---|---|---|
+| best-val checkpoint (pre-registered metric) | +3.05 | 2.62 | 0.024 | [+0.48, +5.62] | 10/12 |
+| final-epoch weights | +3.93 | 9.31 | < 0.0001 | [+3.00, +4.86] | 12/12 |
+Final-epoch per seed: +5.08 +3.45 +2.69 +4.15 +4.68 +4.59 +2.78 +6.71 +1.24 +4.86 +4.42 +2.52.
+Final-epoch, M1+M2 - base: unseen speakers +4.69 (t95 [+3.65, +5.73], 12/12); seen speakers -0.27
+([-0.93, +0.40], p 0.40); ops -0.05M ([-0.13, +0.04], p 0.26).
+Reading: the confirmed effect is robust to checkpoint choice and much less noisy with final-epoch
+weights (SD of per-seed differences 4.04 -> about 1.5). The whole gain is on unseen speakers. The +5%
+ops cost seen at the best-val checkpoints disappears at the final epoch. Checkpoint choice on 2
+validation speakers adds noise; final-epoch weights are the steadier comparison.
+Open: with final-epoch weights M1+M2 was only +0.5 over M2 in the activity test (seeds 23-34), so the
+gain may be mostly M2's. Running M2 on seeds 11-22 for a same-seed comparison.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1000,3 +1027,11 @@ New: test accuracy of the final-epoch weights is higher than at the best-val che
 seeds 11-22) with the current code to get final-epoch test accuracy for the confirmed comparison;
 training is bit-identical, so the best-val numbers must reproduce exactly (also a determinism check).
 This is a sensitivity analysis decided after seeing these results, not a pre-registered test.
+
+## 2026-10-12: checkpoint sensitivity (exploratory) -> M1+M2 > base robust, stronger with final-epoch weights
+
+Re-ran confirmation 2 (base, M1+M2, seeds 11-22) with the current code: 24/24 bit-identical to the
+original runs; final-epoch test now recorded. M1+M2 - base with final-epoch weights: +3.93 points,
+t(11) = 9.31, p < 0.0001, 12/12 seeds; unseen +4.69, seen -0.27, ops -0.05M (n.s.). Best-val
+checkpoint numbers unchanged (+3.05, p 0.024). Started M2 on seeds 11-22 to see whether, at the final
+epoch, M2 alone explains most of the gain (activity test: M1+M2 - M2 = +0.5 at final epoch).
