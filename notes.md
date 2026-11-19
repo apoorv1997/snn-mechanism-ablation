@@ -53,6 +53,9 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    M2 beats the lr-tuned base by +4.50 and the dropout base by +4.89 (12/12 each); M1+M2 cuts M2's
    ops by 13.6% (12/12). Tuning the base was worth only +0.86. Open: M1+M2 also beat M2 on accuracy
    here (+1.75, 11/12, secondary), unlike confirmation 3 (equivalent), so M1's accuracy effect is unsettled.
+9. **Dendrites are fragile to corrupted input (Phase 3; A10.14)**: M2 loses to base on 12/12 seeds when
+   10-25% of spikes are deleted (-3 to -16) or spike times jitter by 1 bin (-11); it wins under spike
+   insertion (+6 at 0.1x).
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -696,6 +699,29 @@ Reading: the dendrites' gain was not an artefact of an under-tuned or unregulari
 about 0.25 points smaller than in C3, +4.75). Neuromodulation's cost cut holds. Whether M1 also adds
 accuracy on top of M2 is unsettled: one 12-seed set says no, the other says +1.75.
 
+### A10.14 Phase 3: robustness of the confirmation 4 models (secondary, descriptive) -> dendrites are FRAGILE
+
+Same corrupted test inputs for every model (seeded by corruption, level and batch); clean scores
+reproduce test_last exactly. `python scripts/analyze_phases.py robustness`. Test accuracy (%), 12 seeds:
+| corruption | base lr 0.0005 | base + dropout | base lr 0.001 | M2 | M1+M2 | M2 - base lr 0.0005 | M2 wins |
+|---|---|---|---|---|---|---|---|
+| clean | 71.9 | 71.6 | 71.1 | 76.5 | 78.2 | +4.50 | 12/12 |
+| delete 10% of spikes | 71.5 | 71.3 | 70.9 | 68.4 | 70.2 | -3.10 | 0/12 |
+| delete 25% | 67.8 | 68.2 | 67.8 | 52.0 | 53.9 | -15.82 | 0/12 |
+| delete 50% | 47.2 | | | 25.5 | 26.3 | -21.65 | |
+| jitter +-1 bin | 63.8 | 65.5 | 64.7 | 52.4 | 54.2 | -11.41 | 0/12 |
+| jitter +-2 | 61.2 | | | 47.5 | 49.1 | -13.73 | |
+| jitter +-4 | 58.8 | | | 43.0 | 43.9 | -15.82 | |
+| insert 0.1x extra spikes | 41.4 | 41.8 | 40.6 | 47.3 | 49.9 | +5.92 | 12/12 |
+| insert 0.25x | 14.5 | | | 17.5 | 20.5 | +3.03 | |
+| insert 0.5x | 10.6 | | | 10.4 | 10.5 | -0.18 (chance 5) | |
+Reading: the dendrites' clean gain reverses under spike deletion and timing jitter (losing on every
+seed), and grows slightly under spike insertion. All three baselines behave alike, so this is about
+M2, not about the baseline's tuning. M1 changes little (+1.5 to +2 over M2 throughout). Mechanism not
+tested; a guess is that the saturating branch is tuned to the clean input's spike density and timing.
+This qualifies the main claim: dendrites help on clean input and on new speakers, but make the network
+much more sensitive to missing or shifted spikes. Belongs in the report.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1284,3 +1310,10 @@ epoch 42, deterministic on rerun. Added a float64 retry for that SVD only (A12.9
 seed, as the pre-registration requires; epochs 1-41 matched the failed log exactly. 60/60 runs.
 P1 M2 - B5 +4.50 (12/12), P2 M2 - BR +4.89 (12/12), P3 M1+M2 - M2 ops -13.6% (12/12); Holm p all
 < 1e-4 (A10.13). Secondary surprise: M1+M2 - M2 accuracy +1.75 (11/12), not equivalent, unlike C3.
+
+## 2026-11-19: remaining phases queued; Phase 3 robustness result
+
+All remaining phases run from results/queue_all.sh in priority order (robustness, 7b tuned factorial,
+2, 4b, 5, 6a, H3); progress lines go to results/queue_status.log. Robustness finished first (60/60
+models): the dendrites' clean gain reverses under spike deletion and timing jitter, 0/12 seeds in
+M2's favour, and grows under spike insertion (A10.14).
