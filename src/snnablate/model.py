@@ -79,9 +79,14 @@ class SNN(nn.Module):
         A singular value is how much the matrix can amplify activity along one direction. Clamping
         only the large ones keeps every other learned direction unchanged.
         """
-        u, s, vh = torch.linalg.svd(self.fc_rec.weight)
+        w = self.fc_rec.weight
+        try:
+            u, s, vh = torch.linalg.svd(w)
+        except torch.linalg.LinAlgError:
+            # rare float32 non-convergence; float64 SVD converges and runs that never fail are unchanged
+            u, s, vh = (t.to(w.dtype) for t in torch.linalg.svd(w.double()))
         if s[0] > max_gain:
-            self.fc_rec.weight.copy_(u @ torch.diag(s.clamp(max=max_gain)) @ vh)
+            w.copy_(u @ torch.diag(s.clamp(max=max_gain)) @ vh)
 
     def recurrent_gain(self) -> float:
         """Largest singular value of the recurrent matrix."""

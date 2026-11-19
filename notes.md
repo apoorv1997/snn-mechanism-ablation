@@ -49,6 +49,10 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 6. **Lowering activity alone does not help** (activity test, A10.7): the exploratory spikes-accuracy
    correlation was not causal.
 7. Base reaches 71.8 ± 1.7 (best-val, 22 seeds), matching the SHD reference 71.4 ± 1.9.
+8. **Confirmation 4 (pre-registered, seeds 47-58, tuned settings; A10.13): all three tests pass.**
+   M2 beats the lr-tuned base by +4.50 and the dropout base by +4.89 (12/12 each); M1+M2 cuts M2's
+   ops by 13.6% (12/12). Tuning the base was worth only +0.86. Open: M1+M2 also beat M2 on accuracy
+   here (+1.75, 11/12, secondary), unlike confirmation 3 (equivalent), so M1's accuracy effect is unsettled.
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -666,6 +670,32 @@ Reading: the shared lr 0.001 slightly under-tuned the baseline (about 2 validati
 pre-written rule, the key comparisons are re-run at tuned settings (confirmation 4) and the factorial
 is re-run at tuned learning rates (Phase 7b).
 
+### A10.13 Confirmation 4: tuned and regularised baselines, seeds 47-58 (pre-registered) -> ALL THREE CONFIRMED
+
+Final-epoch weights, 12 seeds per arm, 60/60 runs. `python scripts/analyze_phases.py confirm4`.
+| arm | final-epoch test | unseen speakers | ops | best-val ckpt test |
+|---|---|---|---|---|
+| base lr 0.0005 (B5) | 71.95 | 68.44 | 3.417M | 71.75 |
+| base + dropout 0.1 (BR) | 71.56 | 67.79 | 2.795M | 73.01 |
+| base lr 0.001 (B10) | 71.09 | 67.19 | 2.799M | 71.74 |
+| M2 | 76.45 | 73.38 | 3.253M | 73.87 |
+| M1+M2 | 78.20 | 75.46 | 2.811M | 75.31 |
+
+| pre-registered test | mean | 95% CI | Holm p | seeds in favour |
+|---|---|---|---|---|
+| P1 M2 - B5 accuracy | +4.50 | [+3.11, +5.89] | 2.4e-05 | 12/12 |
+| P2 M2 - BR accuracy | +4.89 | [+3.45, +6.32] | 2.4e-05 | 12/12 |
+| P3 M1+M2 - M2 ops | -0.44M (-13.6%) | [-0.51, -0.37] | 7.3e-08 | 12/12 lower |
+
+Secondary (descriptive): tuning gain B5 - B10 +0.86 [+0.04, +1.69]; M2 - B5 on unseen speakers +4.94
+(11/12); M1+M2 is cheaper than B5 on all 12 seeds (-0.61M ops; the lr-tuned base fires more).
+M1+M2 vs M2 accuracy: +1.75, 95% CI [+0.61, +2.89], p 0.006 unadjusted, 11/12; TOST p 0.68, so not
+equivalent within +-1.5. This disagrees with confirmation 3 (equivalent; pooled seeds 11-22 + 35-46:
+-0.23, TOST p 0.004).
+Reading: the dendrites' gain was not an artefact of an under-tuned or unregularised baseline (it is
+about 0.25 points smaller than in C3, +4.75). Neuromodulation's cost cut holds. Whether M1 also adds
+accuracy on top of M2 is unsettled: one 12-seed set says no, the other says +1.75.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -704,6 +734,10 @@ is re-run at tuned learning rates (Phase 7b).
 7. H3 (continual learning) not run.
 8. Power: the plan assumed seed SD 0.8 ("5 seeds detect about 1 point"); mechanism variants showed
    SDs up to 5.4.
+9. Gain-cap SVD fallback (2026-11-19, during confirmation 4): base lr 0.0005 seed 56 hit a float32
+   SVD non-convergence at epoch 42, the same way on rerun. The cap now retries that SVD in float64
+   only when float32 fails; runs that never fail are unchanged, and the rerun matched the failed log
+   through epoch 41.
 
 ## A13. Limitations and threats to validity
 
@@ -1231,3 +1265,12 @@ Phase 7b (configs/factorial_tuned.yaml): all 8 variants + 3 controls at tuned le
 1-10, final-epoch weights. Planned test: M3's main effect on accuracy is equivalent to zero within
 +-1.5 points (TOST, alpha 0.05). All other effects reported with 95% t-intervals and Holm-corrected
 p-values; interactions also with TOST against +-1.5.
+
+## 2026-11-19: confirmation 4 result -> all three pre-registered tests pass
+
+The queue had stopped on 2026-10-19 after 4 of 60 runs (base lr 0.0005, seeds 47-50); resumed with the
+same command. One run failed: base lr 0.0005 seed 56, float32 SVD non-convergence in the gain cap at
+epoch 42, deterministic on rerun. Added a float64 retry for that SVD only (A12.9) and reran the same
+seed, as the pre-registration requires; epochs 1-41 matched the failed log exactly. 60/60 runs.
+P1 M2 - B5 +4.50 (12/12), P2 M2 - BR +4.89 (12/12), P3 M1+M2 - M2 ops -13.6% (12/12); Holm p all
+< 1e-4 (A10.13). Secondary surprise: M1+M2 - M2 accuracy +1.75 (11/12), not equivalent, unlike C3.
