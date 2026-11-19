@@ -761,14 +761,24 @@ accuracy on top of M2 is unsettled: one 12-seed set says no, the other says +1.7
 
 ## A14. Open questions and next steps
 
-- Report framing: M1+M2 > base is the one confirmed effect (+3 points, about +5% ops). The
-  surprise-specific share (vs M1P+M2) is not confirmed; M1's ops saving is not surprise-specific.
+Next steps as of 2026-11-19, in priority order (queues in results/phase_queue*.sh; each phase has an
+analysis in scripts/analyze_phases.py written before its results). Run time: confirmation 4 took about
+6 h of wall time for 56 runs at 4 workers (4-7 min of compute per run, the rest the Mac idling or asleep).
+| # | phase | runs | analysis |
+|---|---|---|---|
+| 1 | 3: robustness of the confirmation 4 models (deleted / added / jittered spikes) | evaluation only, 60 saved models | `robustness` |
+| 2 | 7b: tuned factorial, seeds 1-10 (configs/factorial_tuned.yaml) | 110 | `factorial` |
+| 3 | 2: what about M2 helps (configs/m2_mechanism.yaml) | 45 | `m2mech` |
+| 4 | 4b: M1 vs a spike penalty on the accuracy-cost curve; NeuroBench cross-check (needs a separate env with neurobench) | 60 | `energy` |
+| 5 | 5: generality, hidden 128/512, feed-forward, max-over-time readout | 60 | `generality` |
+| 6 | 6a: M3 timescale; H3 continual learning on Split SHD (phase_queue3.sh) | 30 + 25 | `m3tau`, `h3` |
+Open question raised by confirmation 4: does M1 add accuracy on top of M2? C3 says no (equivalent), C4
+says +1.75. Settling it needs its own pre-registered test on fresh seeds (about 24 seeds for a
+1-point effect at the observed SD); the tuned factorial (seeds 1-10) gives a further, non-fresh estimate.
+Unknown: the report's due date, format and length.
+
+Older items:
 - The M1P+M2 vs M1+M2 question would need about 26 seeds (A10.4) to settle.
-- Why does M1 help only together with M2? The activity explanation was tested and rejected (A10.7):
-  matching M2's activity to M1+M2's with a spike penalty gave no gain (-0.1 points).
-- Is the M1+M2 advantage partly a checkpoint-choice effect? Final-epoch weights beat the best-val
-  checkpoint on test and shrink the M2-family differences (A10.7). Sensitivity check on the
-  confirmation-2 seeds running (results/confirm2_rerun).
 - A larger or better validation set (more speakers, or rotating held-out speakers) to cut checkpoint
   noise.
 - Regularisation for the speaker gap (would apply to every variant).

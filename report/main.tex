@@ -30,11 +30,12 @@ on the Spiking Heidelberg Digits (SHD), alone and in combination: surprise-weigh
 (neuromodulation, M1), a saturating dendritic branch (M2), and a slow astrocyte-like gate on
 per-cluster learning rates (M3). All $2^3$ combinations were trained under one protocol with paired
 seeds, placebo controls and an equal tuning budget, and the main claims were confirmed on fresh
-seeds with the hypotheses committed before the runs. In the final pre-registered test (12 new
-seeds), dendrites raised test accuracy by 4.8 points on every seed, almost entirely on speakers
-never seen in training. Adding neuromodulation left accuracy unchanged (equivalent within
-$\pm1.5$ points) but cut the dendrites' extra synaptic operations by 15\%, back to the baseline's
-cost. A placebo with shuffled weights produced most of that saving, so it comes mainly from
+seeds with the hypotheses committed before the runs. In two pre-registered tests (12 new seeds
+each), dendrites raised test accuracy by 4.8 and 4.5 points on every seed, mostly on speakers never
+seen in training; the second test held even against a baseline with its own tuned learning rate and
+a dropout-regularised baseline. Adding neuromodulation cut the dendrites' extra synaptic operations
+by 14--15\% in both tests, back to the baseline's cost. Its effect on accuracy is unsettled: none in
+the first test (equivalent within $\pm1.5$ points), $+1.8$ points in the second. A placebo with shuffled weights produced most of that saving, so it comes mainly from
 reweighting the training samples rather than from surprise. The astrocyte gate had no effect, and stronger gates only hurt.
 An apparent synergy between neuromodulation and dendrites, seen when models were selected on two
 validation speakers, disappeared once we compared final-epoch weights: checkpoint selection on a
@@ -145,6 +146,10 @@ thread count (re-running 79 earlier runs, including the whole grid, gave bit-ide
 Shared settings were tuned on the baseline only. Mechanism settings received an equal budget: four
 settings each for M2 (saturation 0.25--2) and M3 (direction $\pm1$, gain 1 or 2), on tuning seeds
 101--102 that are never used for evaluation, scored on validation accuracy; M1 has no free setting.
+A later sweep gave every variant its own learning rate ($5\times10^{-4}$, $10^{-3}$ or
+$2\times10^{-3}$, same seeds and score) and tried dropout and weight decay on the baseline; the
+baseline preferred $5\times10^{-4}$ and dropout 0.1 helped it most. The last confirmation
+(Section~\ref{sec:conf4}) uses these settings.
 
 Main effects and interactions are computed per seed from the eight cells and summarised with 95\%
 t-intervals and one-sample t-tests with Holm correction \citep{holm1979} over the seven effects. We
@@ -291,6 +296,39 @@ margin.}
 \label{fig:conf3}
 \end{figure}
 
+\subsection{Against tuned and regularised baselines}\label{sec:conf4}
+All runs so far shared one learning rate, and the per-variant sweep showed it suited the baseline
+slightly less well than the dendritic variants. A fair comparison gives the baseline its best
+settings, so we pre-registered a fourth confirmation on fresh seeds 47--58 (final-epoch weights;
+Figure~\ref{fig:conf4}): the baseline at its tuned learning rate ($5\times10^{-4}$), the baseline with
+dropout 0.1, M2 and M1+M2, three tests with Holm correction.
+\begin{itemize}
+\item \textbf{Dendrites beat the tuned baseline}: $+4.50$ points, $t(11) = 7.13$, 95\% interval
+  $[+3.11, +5.89]$, Holm $p = 2.4\times10^{-5}$, 12/12 seeds.
+\item \textbf{Dendrites beat the regularised baseline}: $+4.89$ points, $t(11) = 7.49$,
+  $[+3.45, +6.32]$, Holm $p = 2.4\times10^{-5}$, 12/12 seeds.
+\item \textbf{Neuromodulation cuts the dendrites' cost}: $-0.44$M synaptic operations per sample
+  ($-13.6\%$, $t(11) = -13.96$, Holm $p = 7.3\times10^{-8}$, lower on 12/12 seeds).
+\end{itemize}
+Tuning was worth little to the baseline ($+0.86$ points over the shared learning rate), so the
+dendrites' gain was not an artefact of an under-tuned comparison. As before most of the gain was on
+unseen speakers ($+4.9$), though here seen speakers also gained ($+2.1$). One result disagrees with
+confirmation 3: M1+M2 beat M2 on accuracy by $+1.75$ points (95\% interval $[+0.61, +2.89]$, 11/12
+seeds; a secondary, uncorrected comparison), so the two are not equivalent on these seeds. One run
+(baseline, seed 56) stopped at epoch 42 when the singular-value decomposition in the recurrent-gain
+cap failed to converge in single precision; that step now falls back to double precision, which
+leaves every other run unchanged, and the run was repeated with the same seed.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\linewidth]{fig_confirmation4.pdf}
+\caption{Pre-registered confirmation 4 on seeds 47--58 (final-epoch weights): dendrites against the
+baseline at its tuned learning rate and with dropout, and the neuromodulation comparisons. Small dots
+are seeds; large dots and bars are the mean and its 95\% t-interval. Shaded: the $\pm1.5$-point
+equivalence margin.}
+\label{fig:conf4}
+\end{figure}
+
 \subsection{The astrocyte gate at stronger settings}
 To check whether M3's null result only reflects a gate too weak to matter, we raised its gain on three
 tuning seeds (Figure~\ref{fig:m3}). At the tuned gain the clusters' learning rates span
@@ -310,21 +348,22 @@ setting helped.
 % =============================================================================================
 \section{Discussion}
 
-\paragraph{Hypotheses.} H1 is supported: dendrites give the largest and only accuracy gain, $+4.8$
-points in the pre-registered test, close to the 4.65 points that \citet{zheng2024dendritic} report
+\paragraph{Hypotheses.} H1 is supported: dendrites give the largest and the only consistent accuracy
+gain, $+4.8$ and $+4.5$ points in two pre-registered tests, the second against a tuned baseline, close to the 4.65 points that \citet{zheng2024dendritic} report
 for dendritic time constants in a controlled feed-forward comparison, even though our branch is a
 static saturation rather than a temporal mechanism and the networks differ. H2 cannot be tested as framed: M3 never helps, so there is nothing for neuromodulation to
 overlap with. H3 was not run; since astrocyte gating mattered mainly for continual learning in prior
 work \citep{dong2026agmp}, a memory task is the natural place to test it.
 
-\paragraph{Dendrites help on new speakers.} The dendritic gain is almost entirely on speakers absent
-from training, with no change on seen speakers. A saturating branch caps how much any one group of
+\paragraph{Dendrites help on new speakers.} The dendritic gain is mostly on speakers absent from
+training ($+5.6$ and $+4.9$ in the two tests, against $+0.2$ and $+2.1$ on seen speakers). A saturating branch caps how much any one group of
 input channels can drive a neuron, which plausibly makes the network rely less on speaker-specific
 detail. We did not test this mechanism directly.
 
 \paragraph{Neuromodulation pays for the dendrites.} Dendrites raise activity and cost (+12--16\%
-synaptic operations across our experiments); surprise weighting lowers them by about the same amount without changing
-accuracy, so the combination has the dendrites' accuracy at the baseline's cost. The saving comes
+synaptic operations across our experiments); surprise weighting lowers them by about the same amount,
+so the combination has at least the dendrites' accuracy at the baseline's cost. Whether it also adds
+accuracy is open: one 12-seed test says no, the other $+1.75$ points. The saving comes
 mainly from reweighting the training samples rather than from surprise: shuffled weights reproduce
 all of it without dendrites and about three quarters of it with them. M1 resembles hard-example weighting such as the focal loss \citep{lin2017focal}; its effect
 here is on activity, not accuracy.
@@ -340,8 +379,9 @@ checked under more than one selection rule.
 
 % =============================================================================================
 \section{Limitations}
-One dataset, one network size, CPU training. Shared settings were tuned on the baseline only, which
-if anything favours it. Synaptic operations and energy are hardware-independent counts, not
+One dataset, one network size, CPU training. Most runs share one learning rate, which suited the
+baseline about one point less well than its own; the fourth confirmation removes this for the main
+claims. Synaptic operations and energy are hardware-independent counts, not
 measurements, and about 60\% of operations are fixed by the input. Several analyses (the M1P+M2
 control, the activity test, the final-epoch protocol) were designed after earlier results were seen;
 each was then tested on fresh seeds with the test committed in advance, but the sequence of choices
@@ -351,16 +391,16 @@ was not pre-registered.
 % =============================================================================================
 \section{Conclusion}
 Of three brain-inspired mechanisms added to a recurrent SNN on SHD, dendritic branches gave the only
-accuracy gain, about five points, on speakers never seen in training. Neuromodulation added no
-accuracy but removed the dendrites' extra synaptic operations, so the two together match the
-dendrites' accuracy at the baseline's cost; this saving comes mainly from reweighting the training
+consistent accuracy gain, about five points, mostly on speakers never seen in training, and it held
+against a tuned and a regularised baseline. Neuromodulation removed the dendrites' extra synaptic
+operations, so the two together reach at least the dendrites' accuracy at the baseline's cost; this saving comes mainly from reweighting the training
 samples rather than from surprise. The astrocyte gate never helped. Methodologically, the study shows why fresh-seed
 confirmation and a robust evaluation protocol matter: the effect that looked largest at first was
 produced by checkpoint selection, and the effect that held was clearer under a better protocol.
 
 \paragraph{Reproducibility.} Code, configurations, every run's results file, the pre-registrations,
-and the scripts that produce all tables and figures are in the project repository
-\pending{repository link}.
+and the scripts that produce all tables and figures are in the project repository,
+\url{https://github.com/apoorv1997/snn-mechanism-ablation}.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}

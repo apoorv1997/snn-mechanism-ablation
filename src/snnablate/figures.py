@@ -218,6 +218,37 @@ def fig_confirmation3(runs, out):
     save(fig, out, "fig_confirmation3")
 
 
+def fig_confirmation4(c4_dir: Path, out):
+    """Confirmation 4: M2 against the lr-tuned and the regularised base (final-epoch weights, seeds 47-58)."""
+    def arm(variant, k):
+        return {r["seed"]: r for r in load_runs(c4_dir / variant / f"setting{k}")}
+
+    def diff(a, b, metric="acc", scale=100.0):
+        return np.array([(a[s]["test_last"][metric] - b[s]["test_last"][metric]) * scale for s in sorted(a)])
+
+    b5, br, m2, m12 = arm("base", 0), arm("base", 1), arm("M2", 0), arm("M1+M2", 0)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(6.5, 2.6), gridspec_kw={"width_ratios": [1.4, 1]})
+    left.axvspan(-1.5, 1.5, ymin=0.0, ymax=1 / 3, color=GRID, alpha=0.6, linewidth=0)  # equivalence margin (row 2)
+    dot_whisker_row(left, 0, diff(m2, b5), COLOR["M2"])
+    dot_whisker_row(left, 1, diff(m2, br), COLOR["M2"])
+    dot_whisker_row(left, 2, diff(m12, m2), COLOR["M1+M2"])
+    left.set_yticks([0, 1, 2], ["M2 - base (lr 0.0005)", "M2 - base + dropout", "M1+M2 - M2"])
+    left.set_xlabel("Test accuracy difference (points)")
+    left.set_title("Accuracy (shaded: equivalence margin)", loc="left", color=INK, fontsize=9)
+    dot_whisker_row(right, 0, diff(m12, m2, "eff_synaptic_ops", 1e-6), COLOR["M1+M2"])
+    right.set_yticks([0], ["M1+M2 - M2"])
+    right.set_xlabel("Synaptic ops difference (millions)")
+    right.set_title("Cost", loc="left", color=INK, fontsize=9)
+    for ax in (left, right):
+        zero_line(ax)
+        ax.grid(axis="x")
+        ax.invert_yaxis()
+    right.set_ylim(0.6, -0.6)
+    left.set_ylim(2.5, -0.5)
+    fig.subplots_adjust(wspace=0.7)
+    save(fig, out, "fig_confirmation4")
+
+
 def fig_checkpoint(run_sets, out):
     """Mean test accuracy at the best-validation checkpoint vs the final epoch (same runs)."""
     fig, ax = plt.subplots(figsize=(4.8, 2.4))
@@ -283,6 +314,7 @@ def main(argv=None):
     confirm3 = load_runs(res / "confirm3")
     fig_confirmation3(confirm3, out)
     fig_checkpoint([("seeds 11-22", load_runs(res / "confirm2_rerun")), ("seeds 35-46", confirm3)], out)
+    fig_confirmation4(res / "confirm4", out)
     print(f"wrote {len(list(out.glob('*.pdf')))} figures to {out}/")
 
 
