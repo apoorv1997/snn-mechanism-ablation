@@ -56,6 +56,9 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 9. **Dendrites are fragile to corrupted input (Phase 3; A10.14)**: M2 loses to base on 12/12 seeds when
    10-25% of spikes are deleted (-3 to -16) or spike times jitter by 1 bin (-11); it wins under spike
    insertion (+6 at 0.1x).
+10. **Tuned factorial (Phase 7b; A10.15)**: M2 +4.9 holds at tuned learning rates; M3 equivalent to zero
+   (pre-registered TOST p 0.018); M1 cuts ops 15.6% at equal lr; M1's accuracy effect small (+0.7 at
+   equal lr, n.s.).
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -722,6 +725,33 @@ tested; a guess is that the saturating branch is tuned to the clean input's spik
 This qualifies the main claim: dendrites help on clean input and on new speakers, but make the network
 much more sensitive to missing or shifted spikes. Belongs in the report.
 
+### A10.15 Phase 7b: factorial at tuned learning rates, seeds 1-10 (pre-registered M3 test) -> M3 NULL CONFIRMED
+
+110/110 runs, final-epoch weights, each variant at its Phase 1 learning rate. `analyze_phases.py factorial`.
+| variant | lr | test | unseen | ops (M) |
+|---|---|---|---|---|
+| base | 0.0005 | 71.58 | 67.90 | 3.373 |
+| M1 | 0.0005 | 72.34 | 68.68 | 2.984 |
+| M2 | 0.001 | 76.29 | 73.33 | 3.200 |
+| M3 | 0.001 | 71.47 | 67.56 | 2.819 |
+| M1+M2 | 0.001 | 77.02 | 74.07 | 2.704 |
+| M1+M3 | 0.0005 | 72.80 | 69.31 | 3.030 |
+| M2+M3 | 0.002 | 76.09 | 72.91 | 2.759 |
+| M1+M2+M3 | 0.001 | 78.28 | 75.55 | 2.697 |
+| M1P / M3P / M1P+M2 | 0.0005 / 0.001 / 0.001 | 71.31 / 71.49 / 76.60 | | 2.966 / 2.803 / 2.830 |
+Accuracy effects (Holm over 7; TOST +-1.5): M2 +4.88 [+3.92, +5.83] p < 1e-4; **M3 +0.35 [-0.69, +1.40],
+TOST p 0.018 -> equivalent to zero (the pre-registered test passes)**; M1 +1.26 [+0.50, +2.02] Holm p
+0.028; no interaction survives (M1xM3 +1.02, Holm 0.21; others |est| < 0.9, Holm 1.0).
+Caution on M1 and on every ops effect: the learning rate differs inside some M1 pairs (M3 0.001 vs
+M1+M3 0.0005; M2+M3 0.002 vs M1+M2+M3 0.001), and a lower lr means more spikes (base 0.0005 3.37M vs
+0.001 2.80M in C4). Same-lr pairs only: M1 - base +0.76 [-1.01, +2.53] (5/10), M1+M2 - M2 +0.73
+[-0.88, +2.34] (8/10), so M1's accuracy main effect is partly the lr mix. Ops at same lr: M1 - base
+-0.39M, M1+M2 - M2 -0.50M (-15.6%, 0/10 higher), M1 - M1P +0.02M (placebo saves the same without M2),
+M1+M2 - M1P+M2 -0.13M (surprise-specific part with M2, as in the shared-lr grid's 0.12M).
+M2 - base -0.17M here: against a base tuned to lr 0.0005 the dendrites are not more expensive.
+Reading: the dendrite gain (+4.9) and the M3 null both hold at tuned settings; M1's ops saving
+reproduces exactly; M1's accuracy effect stays small and uncertain (+0.7 at equal lr).
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1317,3 +1347,9 @@ All remaining phases run from results/queue_all.sh in priority order (robustness
 2, 4b, 5, 6a, H3); progress lines go to results/queue_status.log. Robustness finished first (60/60
 models): the dendrites' clean gain reverses under spike deletion and timing jitter, 0/12 seeds in
 M2's favour, and grows under spike insertion (A10.14).
+
+## 2026-11-20: Phase 7b tuned factorial -> M3 null confirmed (pre-registered)
+
+110/110 runs (about 16.5 h). Pre-registered test: M3's accuracy main effect equivalent to zero within
++-1.5, TOST p 0.018 -> passes. M2 +4.88 (Holm p < 1e-4). M1 +1.26 (Holm 0.028) but the lr differs
+inside some M1 pairs; at equal lr M1 adds +0.7 (n.s.) and cuts ops 15.6% (A10.15).
