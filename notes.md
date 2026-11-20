@@ -59,6 +59,8 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 10. **Tuned factorial (Phase 7b; A10.15)**: M2 +4.9 holds at tuned learning rates; M3 equivalent to zero
    (pre-registered TOST p 0.018); M1 cuts ops 15.6% at equal lr; M1's accuracy effect small (+0.7 at
    equal lr, n.s.).
+11. **What about M2 helps (Phase 2; A10.16)**: the saturation itself (near-linear s 4 gives +0.1, inverted U
+   peaking at s 1.0, +4.1), and only when part of the input stays linear (all synapses saturating: -1.6).
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -752,6 +754,26 @@ M2 - base -0.17M here: against a base tuned to lr 0.0005 the dendrites are not m
 Reading: the dendrite gain (+4.9) and the M3 null both hold at tuned settings; M1's ops saving
 reproduces exactly; M1's accuracy effect stays small and uncertain (+0.7 at equal lr).
 
+### A10.16 Phase 2: what about M2 helps? (exploratory, seeds 201-205) -> the saturation itself, on part of the input
+
+45/45 runs, final-epoch test; base at lr 0.0005 = 72.25, 3.459M ops. `analyze_phases.py m2mech`.
+Defaults: saturation s 1.0, branch fraction 0.5 (the standard M2 row).
+| M2 setting | test | M2 - base | 95% CI | wins | ops (M) |
+|---|---|---|---|---|---|
+| s 0.25 (strong) | 74.13 | +1.88 | [-0.65, +4.41] | 4/5 | 4.474 |
+| s 0.5 | 75.27 | +3.01 | [+1.49, +4.54] | 5/5 | 3.268 |
+| **s 1.0, frac 0.5 (standard)** | 76.34 | +4.09 | [+1.01, +7.17] | 5/5 | 3.306 |
+| s 2.0 | 74.90 | +2.65 | [-0.42, +5.72] | 5/5 | 3.734 |
+| s 4.0 (almost linear) | 72.39 | +0.13 | [-2.61, +2.87] | 2/5 | 3.013 |
+| frac 0.25 | 75.07 | +2.82 | [-0.53, +6.16] | 5/5 | 3.360 |
+| frac 0.75 | 75.19 | +2.93 | [+0.18, +5.68] | 4/5 | 3.121 |
+| frac 1.0 (whole current saturates) | 70.69 | -1.56 | [-4.01, +0.88] | 1/5 | 2.815 |
+Reading: (1) the gain comes from the non-linearity: as s grows the branch becomes linear and the model
+becomes base again (s 4: +0.1). Dose-response is an inverted U peaking at the tuned s 1.0. (2) It needs a
+linear path alongside: saturating every synapse removes the gain (-1.6), while 25-75% saturating all
+help (+2.8 to +4.1). So the useful structure is "linear plus compressed input", not compression alone.
+Strong saturation (s 0.25) is also costly (+1.0M ops). Five seeds: shape, not precise sizes.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1353,3 +1375,8 @@ M2's favour, and grows under spike insertion (A10.14).
 110/110 runs (about 16.5 h). Pre-registered test: M3's accuracy main effect equivalent to zero within
 +-1.5, TOST p 0.018 -> passes. M2 +4.88 (Holm p < 1e-4). M1 +1.26 (Holm 0.028) but the lr differs
 inside some M1 pairs; at equal lr M1 adds +0.7 (n.s.) and cuts ops 15.6% (A10.15).
+
+## 2026-11-20: Phase 2 M2 mechanism (exploratory)
+
+45/45 runs. Inverted-U in saturation strength (s 4, near-linear, +0.1; s 1.0 +4.1); saturating every
+input synapse removes the gain (-1.6). The gain needs a compressed path next to a linear one (A10.16).
