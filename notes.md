@@ -64,6 +64,8 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 12. **A plain spike penalty beats M1 on the dendritic network (Phase 4b; A10.17)**: M2 + penalty 3.0 matches
    M1+M2's accuracy (+1.3, n.s.) at 18% fewer ops (5/5). Without dendrites M1 is +1.4 above the penalty
    curve at equal cost.
+13. **Generality (Phase 5; A10.18)**: M2's gain holds at hidden 128/512 and feed-forward (+3.3 to +6.4,
+   5/5 each); M1's ops saving needs recurrence (-11% to -26% recurrent, -2% feed-forward).
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -799,6 +801,22 @@ more cheaply. Five seeds; shape, not precise sizes.
 The Mac slept during this phase (the runs' `seconds` average 136 min; real compute is about 5 min);
 results are unaffected.
 
+### A10.18 Phase 5: generality (exploratory, seeds 401-405) -> M2's gain generalises; M1's saving needs recurrence
+
+60/60 runs, final-epoch test. `analyze_phases.py generality`. base lr 0.0005, M2 and M1+M2 lr 0.001.
+| condition | base | M2 | M1+M2 | M2 - base (95% CI, wins) | ops base / M2 / M1+M2 (M) | M1+M2 - M2 ops |
+|---|---|---|---|---|---|---|
+| hidden 128 | 69.40 | 73.30 | 76.61 | +3.90 [+0.40, +7.39] 5/5 | 1.47 / 1.44 / 1.29 | -10.8% (5/5) |
+| hidden 512 | 71.91 | 78.32 | 77.53 | +6.41 [+3.50, +9.32] 5/5 | 7.24 / 7.62 / 5.67 | -25.6% (5/5) |
+| feed-forward (no recurrence) | 71.55 | 74.86 | 76.51 | +3.31 [+1.62, +5.00] 5/5 | 2.92 / 3.40 / 3.33 | -2.2% (5/5) |
+| max-over-time readout | 53.11 | 58.07 | 52.73 | +4.96 [-8.29, +18.22] 3/5 | 4.15 / 4.07 / 4.08 | +0.3% |
+M1+M2 - M2 accuracy: +3.31 (h128, 4/5, n.s.), -0.80 (h512), +1.65 [+0.96, +2.34] (feed-forward, 5/5),
+-5.34 (max readout, n.s.).
+Reading: the dendrites' gain holds at both network sizes and without recurrence, and grows with size
+(+3.9, +4.5 at 256 in C4, +6.4). M1's operations saving is mostly a recurrent-network effect: -11% to
+-26% with recurrence, -2% feed-forward, and it scales with network size. The max-over-time readout
+trains badly here (base 39-68% across seeds) and is inconclusive. M1's accuracy effect stays mixed.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1411,3 +1429,8 @@ input synapse removes the gain (-1.6). The gain needs a compressed path next to 
 60/60 runs. On the dendritic network a plain spike penalty (strength 3.0) matches M1+M2's accuracy at
 18% fewer ops; on the plain network M1 is +1.4 above the penalty curve at equal cost (A10.17). The Mac
 slept for part of the phase; results unaffected.
+
+## 2026-11-22: Phase 5 generality (exploratory)
+
+60/60 runs. M2's gain holds at hidden 128 / 512 and without recurrence; M1's saving is mostly a
+recurrent effect (-2% feed-forward). Max-over-time readout trains unstably; inconclusive (A10.18).
