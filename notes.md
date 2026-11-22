@@ -61,6 +61,9 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    equal lr, n.s.).
 11. **What about M2 helps (Phase 2; A10.16)**: the saturation itself (near-linear s 4 gives +0.1, inverted U
    peaking at s 1.0, +4.1), and only when part of the input stays linear (all synapses saturating: -1.6).
+12. **A plain spike penalty beats M1 on the dendritic network (Phase 4b; A10.17)**: M2 + penalty 3.0 matches
+   M1+M2's accuracy (+1.3, n.s.) at 18% fewer ops (5/5). Without dendrites M1 is +1.4 above the penalty
+   curve at equal cost.
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -774,6 +777,28 @@ linear path alongside: saturating every synapse removes the gain (-1.6), while 2
 help (+2.8 to +4.1). So the useful structure is "linear plus compressed input", not compression alone.
 Strong saturation (s 0.25) is also costly (+1.0M ops). Five seeds: shape, not precise sizes.
 
+### A10.17 Phase 4b: M1 vs a plain spike penalty (SR) on the accuracy-cost curve (exploratory, seeds 301-305)
+
+60/60 runs, final-epoch test. `analyze_phases.py energy`. base/M1/SR at lr 0.0005; M2 arms at 0.001.
+| arm | test | ops (M) | hidden spikes |
+|---|---|---|---|
+| base | 71.78 | 3.437 | 6426 |
+| M1 | 73.24 | 3.006 | 4865 |
+| SR 0.3 / 0.7 / 1.5 / 3.0 | 72.79 / 71.89 / 72.20 / 72.52 | 3.220 / 3.014 / 2.730 / 2.439 | 5642 / 4895 / 3866 / 2811 |
+| M2 | 76.32 | 3.205 | 5587 |
+| M1+M2 | 77.04 | 2.776 | 4031 |
+| M2+SR 0.3 / 0.7 / 1.5 / 3.0 | 76.33 / 76.40 / 77.08 / 78.37 | 3.086 / 2.949 / 2.697 / 2.288 | 5156 / 4659 / 3746 / 2265 |
+Paired (5 seeds): with dendrites, M2+SR 3.0 - M1+M2: accuracy +1.33 [-1.17, +3.84] (4/5), ops -0.49M
+(-18%, lower on 5/5). Without dendrites, at matched cost (SR 0.7 has M1's ops, -0.01M) M1 is +1.35
+[+0.15, +2.55] more accurate (5/5, p 0.036); SR 3.0 is 0.57M cheaper than M1 at -0.72 accuracy (n.s.).
+Reading: on the dendritic network, a plain spike penalty does everything M1 does and more: at least
+the same accuracy for 18% fewer operations, so M1 is not the efficient way to pay for the dendrites.
+On the plain network M1 sits slightly above the spike-penalty curve (+1.4 at equal cost). The
+report's "neuromodulation pays for the dendrites" must be weakened: it pays, but a spike penalty pays
+more cheaply. Five seeds; shape, not precise sizes.
+The Mac slept during this phase (the runs' `seconds` average 136 min; real compute is about 5 min);
+results are unaffected.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1380,3 +1405,9 @@ inside some M1 pairs; at equal lr M1 adds +0.7 (n.s.) and cuts ops 15.6% (A10.15
 
 45/45 runs. Inverted-U in saturation strength (s 4, near-linear, +0.1; s 1.0 +4.1); saturating every
 input synapse removes the gain (-1.6). The gain needs a compressed path next to a linear one (A10.16).
+
+## 2026-11-22: Phase 4b energy trade-off (exploratory)
+
+60/60 runs. On the dendritic network a plain spike penalty (strength 3.0) matches M1+M2's accuracy at
+18% fewer ops; on the plain network M1 is +1.4 above the penalty curve at equal cost (A10.17). The Mac
+slept for part of the phase; results unaffected.
