@@ -36,7 +36,12 @@ seen in training; the second test held even against a baseline with its own tune
 a dropout-regularised baseline. Adding neuromodulation cut the dendrites' extra synaptic operations
 by 14--15\% in both tests, back to the baseline's cost. Its effect on accuracy is unsettled: none in
 the first test (equivalent within $\pm1.5$ points), $+1.8$ points in the second. A placebo with shuffled weights produced most of that saving, so it comes mainly from
-reweighting the training samples rather than from surprise. The astrocyte gate had no effect, and stronger gates only hurt.
+reweighting the training samples rather than from surprise, and on the dendritic network a plain spike
+penalty matched the combination's accuracy at 18\% lower cost. The astrocyte gate had no effect at any strength or
+timescale (equivalent to zero in a pre-registered test at tuned settings) and did not reduce forgetting
+in continual learning. The dendrites' gain held at other network sizes and without recurrence, and
+needs a saturating path beside a linear one; but under deleted or time-shifted input spikes the
+dendritic network fell 3--16 points below the baseline on every seed.
 An apparent synergy between neuromodulation and dendrites, seen when models were selected on two
 validation speakers, disappeared once we compared final-epoch weights: checkpoint selection on a
 small validation set produced a spurious effect.
@@ -61,7 +66,7 @@ We ran a full $2^3$ factorial ablation of the three mechanisms in a recurrent SN
 \item \textbf{H2}: neuromodulation and the astrocyte gate partly overlap, since both change how the
   network learns, so their interaction is negative.
 \item \textbf{H3}: astrocytes help memory more than single-task accuracy (a continual-learning
-  question; stretch goal, not run).
+  question; tested as a stretch goal).
 \end{itemize}
 
 Small differences between training variants are easily lost in seed noise or produced by uneven
@@ -345,6 +350,85 @@ setting helped.
 \label{fig:m3}
 \end{figure}
 
+\subsection{The factorial at tuned learning rates}
+We re-ran all eight variants and three controls with each variant at its own tuned learning rate
+(seeds 1--10, final-epoch weights). Dendrites again carried the accuracy: M2's main effect was $+4.88$
+points ($[+3.92, +5.83]$, Holm $p < 10^{-4}$). The pre-registered test for the astrocyte gate passed:
+its main effect, $+0.35$ $[-0.69, +1.40]$, is equivalent to zero within $\pm1.5$ points (TOST
+$p = 0.018$). No interaction survived correction. M1's main effect was $+1.26$ (Holm $p = 0.028$), but
+the learning rate differs inside some M1 pairs and lower rates raise activity; between variants
+trained at the same rate M1 added $+0.7$ points (not significant) and cut operations by 15.6\% with
+dendrites, while the shuffled-weight placebo again reproduced the saving without dendrites.
+
+\subsection{What about the dendrites helps}
+On five new seeds we varied the saturation strength $s$ and the share of input synapses on the
+saturating branch (Table~\ref{tab:m2mech}). The gain follows an inverted U in $s$: at $s = 4$ the
+branch is nearly linear and the network behaves like the baseline ($+0.1$), and the tuned $s = 1$ gives
+the most ($+4.1$). Saturating every input synapse removes the gain ($-1.6$), while 25--75\% all help.
+The useful structure is a compressed path beside a linear one, not compression alone.
+
+\begin{table}[htb]
+\centering
+\caption{Dendrite variants minus the baseline (tuned learning rate), final-epoch test accuracy, seeds
+201--205. Defaults: $s = 1$, half of the synapses on the saturating branch.}
+\label{tab:m2mech}
+\small
+\begin{tabular}{lccc}
+\toprule
+Setting & M2 $-$ base (points) & 95\% interval & Seeds won \\
+\midrule
+$s = 0.25$ & $+1.88$ & $[-0.65, +4.41]$ & 4/5 \\
+$s = 0.5$ & $+3.01$ & $[+1.49, +4.54]$ & 5/5 \\
+$s = 1$ (default) & $+4.09$ & $[+1.01, +7.17]$ & 5/5 \\
+$s = 2$ & $+2.65$ & $[-0.42, +5.72]$ & 5/5 \\
+$s = 4$ & $+0.13$ & $[-2.61, +2.87]$ & 2/5 \\
+25\% saturating & $+2.82$ & $[-0.53, +6.16]$ & 5/5 \\
+75\% saturating & $+2.93$ & $[+0.18, +5.68]$ & 4/5 \\
+100\% saturating & $-1.56$ & $[-4.01, +0.88]$ & 1/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robustness to corrupted input}\label{sec:robust}
+We scored the 60 models of the fourth confirmation on test inputs with spikes deleted, inserted or
+shifted in time, using the same corrupted inputs for every model (Figure~\ref{fig:robust}). The
+dendrites' advantage reverses under deletion and jitter: with 10\% of spikes deleted M2 is 3.1 points
+below the baseline, with 25\% 15.8 points, and with a one-bin jitter 11.4 points, losing on all 12 seeds
+each time. Under inserted spikes M2 stays ahead ($+5.9$ at 0.1$\times$, 12/12 seeds). The tuned, regularised and
+shared-rate baselines behave alike, so the fragility belongs to the dendrites; neuromodulation
+recovers only 1.5--2 points of it.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\linewidth]{fig_robustness.pdf}
+\caption{Test accuracy under corrupted input spikes, confirmation-4 models (12 seeds; shaded: 95\%
+t-interval). Chance is 5\%.}
+\label{fig:robust}
+\end{figure}
+
+\subsection{Neuromodulation against a plain spike penalty}
+If M1's value is lower cost, a simpler way to lower cost is to penalise hidden spikes directly. On five
+new seeds we trained the plain and dendritic networks with a spike penalty at four strengths. On the
+dendritic network the strongest penalty matched M1+M2's accuracy ($78.4\%$ vs $77.0\%$, $+1.3$,
+$[-1.2, +3.8]$) with 18\% fewer synaptic operations (2.29M vs 2.78M, lower on 5/5 seeds). On the plain
+network M1 lay slightly above the penalty's curve: at equal cost it was $+1.4$ points more accurate
+($[+0.2, +2.6]$, 5/5 seeds).
+
+\subsection{Other architectures}
+On five new seeds per condition the dendrites' gain held with 128 hidden neurons ($+3.9$, 5/5), with 512
+($+6.4$, 5/5) and without recurrent weights ($+3.3$, 5/5). M1's saving depended on recurrence: it cut
+the dendritic network's operations by 11\% at 128 neurons and 26\% at 512, but only 2\% without
+recurrent weights. A max-over-time readout trained unstably for every variant (baseline 39--68\%
+across seeds), so it is not informative.
+
+\subsection{The astrocyte gate's timescale, and continual learning (H3)}\label{sec:h3}
+Varying the gate's time constant from 10 to 1000 training steps (about 20 epochs) changed nothing: every
+mean was within 0.6 points of the baseline and every interval included zero. For H3 we split SHD into
+five tasks of four classes, learned one after another without replay, and gave M3 a protecting
+direction (busy clusters learn more slowly). This did not reduce forgetting: task-incremental
+forgetting was 52--55\% with the gate against 45\% without (5 seeds; $+9.8$ points at $\tau = 100$,
+$p = 0.04$ uncorrected), and class-incremental accuracy stayed at 17--18\% in every condition.
+
 % =============================================================================================
 \section{Discussion}
 
@@ -352,21 +436,30 @@ setting helped.
 gain, $+4.8$ and $+4.5$ points in two pre-registered tests, the second against a tuned baseline, close to the 4.65 points that \citet{zheng2024dendritic} report
 for dendritic time constants in a controlled feed-forward comparison, even though our branch is a
 static saturation rather than a temporal mechanism and the networks differ. H2 cannot be tested as framed: M3 never helps, so there is nothing for neuromodulation to
-overlap with. H3 was not run; since astrocyte gating mattered mainly for continual learning in prior
-work \citep{dong2026agmp}, a memory task is the natural place to test it.
+overlap with. H3 is not supported: although astrocyte gating mattered mainly for continual learning in
+prior work \citep{dong2026agmp}, our gate did not reduce forgetting on a five-task split of SHD
+(Section~\ref{sec:h3}).
 
 \paragraph{Dendrites help on new speakers.} The dendritic gain is mostly on speakers absent from
 training ($+5.6$ and $+4.9$ in the two tests, against $+0.2$ and $+2.1$ on seen speakers). A saturating branch caps how much any one group of
 input channels can drive a neuron, which plausibly makes the network rely less on speaker-specific
-detail. We did not test this mechanism directly.
+detail. The gain needs the non-linearity and a linear path beside it, and it holds at other network
+sizes and without recurrence. The same compression seems to tie the network to the clean input's spike
+density and timing: with spikes deleted or shifted by one time step, the dendritic network falls well
+below the baseline (Section~\ref{sec:robust}). Dendrites buy accuracy on new speakers at the price of
+robustness to corrupted input; we did not test the mechanism behind either effect.
 
 \paragraph{Neuromodulation pays for the dendrites.} Dendrites raise activity and cost (+12--16\%
-synaptic operations across our experiments); surprise weighting lowers them by about the same amount,
+synaptic operations across our experiments at the shared learning rate; a baseline at its own, lower
+rate fires more, and against it the dendrites cost nothing extra); surprise weighting lowers them by about the same amount,
 so the combination has at least the dendrites' accuracy at the baseline's cost. Whether it also adds
 accuracy is open: one 12-seed test says no, the other $+1.75$ points. The saving comes
 mainly from reweighting the training samples rather than from surprise: shuffled weights reproduce
 all of it without dendrites and about three quarters of it with them. M1 resembles hard-example weighting such as the focal loss \citep{lin2017focal}; its effect
-here is on activity, not accuracy.
+here is mainly on activity. It is also not the cheapest way to lower activity: on the dendritic
+network a plain spike penalty reached the same accuracy at 18\% lower cost, and M1's saving almost
+vanishes without recurrent weights. Only on the plain network did M1 sit slightly above the penalty's
+accuracy--cost curve.
 
 \paragraph{Checkpoint selection can manufacture effects.} Selecting weights on two validation
 speakers introduced noise that differed between variants and produced an apparent M1$\times$M2
@@ -385,8 +478,11 @@ claims. Synaptic operations and energy are hardware-independent counts, not
 measurements, and about 60\% of operations are fixed by the input. Several analyses (the M1P+M2
 control, the activity test, the final-epoch protocol) were designed after earlier results were seen;
 each was then tested on fresh seeds with the test committed in advance, but the sequence of choices
-was data-driven. The small surprise-specific part of M1's saving with dendrites (0.12M) comes from five seeds and
-was not pre-registered.
+was data-driven. The small surprise-specific part of M1's saving with dendrites (0.12M in the shared-rate
+grid, 0.13M at tuned rates) was not pre-registered. The dendrite-mechanism, spike-penalty, architecture,
+timescale and continual-learning experiments are exploratory with five seeds each (the robustness test
+used the twelve confirmation-4 models); they show the direction and rough size of effects,
+not precise values. Robustness was measured with synthetic corruptions only.
 
 % =============================================================================================
 \section{Conclusion}
@@ -394,7 +490,10 @@ Of three brain-inspired mechanisms added to a recurrent SNN on SHD, dendritic br
 consistent accuracy gain, about five points, mostly on speakers never seen in training, and it held
 against a tuned and a regularised baseline. Neuromodulation removed the dendrites' extra synaptic
 operations, so the two together reach at least the dendrites' accuracy at the baseline's cost; this saving comes mainly from reweighting the training
-samples rather than from surprise. The astrocyte gate never helped. Methodologically, the study shows why fresh-seed
+samples rather than from surprise, depends on recurrence, and a plain spike penalty achieves more of
+it. The dendrites' gain has a price: the network becomes much more sensitive to deleted or shifted
+input spikes. The astrocyte gate never helped, at any strength or timescale, and did not protect
+memory in continual learning. Methodologically, the study shows why fresh-seed
 confirmation and a robust evaluation protocol matter: the effect that looked largest at first was
 produced by checkpoint selection, and the effect that held was clearer under a better protocol.
 

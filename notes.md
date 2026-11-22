@@ -1470,3 +1470,9 @@ recurrent effect (-2% feed-forward). Max-over-time readout trains unstably; inco
 30/30 and 25/25 runs. No M3 timescale helps (A10.19); the protecting gate does not reduce forgetting
 on Split SHD (A10.20). Every phase in the strengthening programme has now run except the NeuroBench
 cross-check (needs a separate environment). Next: rewrite the report around A10.13-A10.20.
+
+## 2026-11-22: report rewritten around the strengthening phases
+
+report/main.tex: abstract, new Results subsections (tuned factorial, M2 mechanism table, robustness with
+fig_robustness, spike penalty, architectures, M3 timescale + H3), discussion, limitations, conclusion.
+14 pages, compiles clean. Title kept; "neuromodulation pays for them" now carries the spike-penalty caveat.

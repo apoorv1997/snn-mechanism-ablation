@@ -249,6 +249,29 @@ def fig_confirmation4(c4_dir: Path, out):
     save(fig, out, "fig_confirmation4")
 
 
+def fig_robustness(c4_dir: Path, out):
+    """Test accuracy under corrupted input spikes, confirmation 4 models (mean and 95% t-interval, 12 seeds)."""
+    arms = [("base", 0, "base (lr 0.0005)"), ("M2", 0, "M2"), ("M1+M2", 0, "M1+M2")]
+    runs = {v: [json.loads(p.read_text()) for p in sorted((c4_dir / v / f"setting{k}" / "robustness").glob("*.json"))]
+            for v, k, _ in arms}
+    kinds = [("deletion", "Spikes deleted (fraction)"), ("jitter", "Spike-time jitter (bins)"),
+             ("insertion", "Spikes inserted (x own count)")]
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 2.3), sharey=True)
+    for ax, (kind, xlabel) in zip(axes, kinds):
+        levels = list(runs["base"][0][kind])
+        xs = [0.0] + [float(lv) for lv in levels]
+        for v, _, label in arms:
+            accs = np.array([[r["clean"]["acc"]] + [r[kind][lv]["acc"] for lv in levels] for r in runs[v]]) * 100
+            lo, hi = zip(*(t_ci(accs[:, j]) for j in range(accs.shape[1])))
+            ax.fill_between(xs, lo, hi, color=COLOR[v], alpha=0.15, linewidth=0)
+            ax.plot(xs, accs.mean(0), color=COLOR[v], marker="o", markersize=3, label=label)
+        ax.set_xlabel(xlabel)
+        ax.grid(axis="y")
+    axes[0].set_ylabel("Test accuracy (%)")
+    axes[0].legend(loc="lower left", fontsize=7)
+    save(fig, out, "fig_robustness")
+
+
 def fig_checkpoint(run_sets, out):
     """Mean test accuracy at the best-validation checkpoint vs the final epoch (same runs)."""
     fig, ax = plt.subplots(figsize=(4.8, 2.4))
@@ -315,6 +338,7 @@ def main(argv=None):
     fig_confirmation3(confirm3, out)
     fig_checkpoint([("seeds 11-22", load_runs(res / "confirm2_rerun")), ("seeds 35-46", confirm3)], out)
     fig_confirmation4(res / "confirm4", out)
+    fig_robustness(res / "confirm4", out)
     print(f"wrote {len(list(out.glob('*.pdf')))} figures to {out}/")
 
 
