@@ -66,6 +66,9 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    curve at equal cost.
 13. **Generality (Phase 5; A10.18)**: M2's gain holds at hidden 128/512 and feed-forward (+3.3 to +6.4,
    5/5 each); M1's ops saving needs recurrence (-11% to -26% recurrent, -2% feed-forward).
+14. **M3 is null at every timescale (Phase 6a; A10.19)**, 10 to 1000 steps, all within +-0.6.
+15. **H3 not supported (A10.20)**: the protecting astrocyte gate does not reduce forgetting on Split SHD
+   (forgetting +7 to +10 points vs base, n.s. after correction).
 
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
@@ -817,6 +820,33 @@ Reading: the dendrites' gain holds at both network sizes and without recurrence,
 -26% with recurrence, -2% feed-forward, and it scales with network size. The max-over-time readout
 trains badly here (base 39-68% across seeds) and is inconclusive. M1's accuracy effect stays mixed.
 
+### A10.19 Phase 6a: M3 timescale (exploratory, seeds 501-505) -> no timescale helps
+
+30/30 runs, final-epoch test; base lr 0.0005 = 72.72. `analyze_phases.py m3tau`.
+| tau (training steps) | 10 | 30 | 100 (default) | 300 | 1000 |
+|---|---|---|---|---|---|
+| M3 - base | -0.58 [-1.46, +0.30] | -0.45 | +0.03 [-1.65, +1.70] | -0.55 | -0.05 [-1.36, +1.25] |
+| wins | 1/5 | 1/5 | 1/5 | 1/5 | 2/5 |
+Reading: from 10 steps to 1000 steps (about 20 epochs) the gate never helps; all intervals include 0
+and every mean is within 0.6 points. Together with A10.6 (gain) and A10.15 (TOST at tuned lr), M3 is
+null on SHD at every strength and timescale tried.
+
+### A10.20 H3: continual learning on Split SHD (exploratory, seeds 601-605) -> NOT SUPPORTED
+
+25/25 runs; 5 tasks of 4 classes, 10 epochs each, no replay. `analyze_phases.py h3`.
+| condition | task-IL ACC | task-IL forgetting | class-IL ACC |
+|---|---|---|---|
+| base (floor) | 47.0 | 45.2 | 16.8 |
+| M3 protect (direction -1), tau 100 | 43.2 | 55.0 | 17.8 |
+| M3 protect, tau 1000 | 44.1 | 52.3 | 17.6 |
+| M3P placebo, tau 1000 | 50.4 | 45.9 | 17.5 |
+| M3 tuned (direction +1) | 47.0 | 49.9 | 17.5 |
+Paired vs floor: protect tau 1000 task-IL ACC -2.90 [-12.92, +7.12] (2/5), forgetting +7.1 (n.s.);
+protect tau 100 forgetting +9.8 [+0.61, +18.99] (5/5, p 0.04 uncorrected); protect vs its placebo
+ACC -6.2 (n.s.). Class-IL ACC is 17-18% everywhere (chance 5%, about the last task only).
+Reading: slowing learning in busy clusters does not protect earlier tasks; if anything forgetting
+rises. H3 is not supported in this setting. Seed spread is large (task-IL ACC intervals about +-10).
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1434,3 +1464,9 @@ slept for part of the phase; results unaffected.
 
 60/60 runs. M2's gain holds at hidden 128 / 512 and without recurrence; M1's saving is mostly a
 recurrent effect (-2% feed-forward). Max-over-time readout trains unstably; inconclusive (A10.18).
+
+## 2026-11-22: Phase 6a M3 timescale and H3 continual learning -> both null; all queued phases done
+
+30/30 and 25/25 runs. No M3 timescale helps (A10.19); the protecting gate does not reduce forgetting
+on Split SHD (A10.20). Every phase in the strengthening programme has now run except the NeuroBench
+cross-check (needs a separate environment). Next: rewrite the report around A10.13-A10.20.
