@@ -1476,3 +1476,11 @@ cross-check (needs a separate environment). Next: rewrite the report around A10.
 report/main.tex: abstract, new Results subsections (tuned factorial, M2 mechanism table, robustness with
 fig_robustness, spike penalty, architectures, M3 timescale + H3), discussion, limitations, conclusion.
 14 pages, compiles clean. Title kept; "neuromodulation pays for them" now carries the spike-penalty caveat.
+
+## 2026-11-23: report gaps against the proposal closed
+
+Checked the report against the proposal deck (Oct 4) and the written proposal (Sep 25). Added:
+a simplifications table (biology vs model vs left out, promised in the proposal's risks), a
+"Changes from the proposal" subsection (N-MNIST warm-up skipped, Brian2 check replaced by unit tests,
+M1 per-sample not global, run count grew), a direct H2 answer (not supported: M1xM3 +1.2 / +1.0, n.s.),
+and an additive/redundant/harmful verdict table. 16 pages, compiles clean.

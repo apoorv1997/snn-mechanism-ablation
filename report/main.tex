@@ -144,6 +144,40 @@ g\,(w_\text{new} - w_\text{old})$, because a pilot showed that Adam's per-weight
 erases a slow gate applied to the gradient. \emph{Placebo M3P}: the gate is driven by a fixed random
 level per cluster instead of activity, which matches the real gate's persistent ranking.
 
+\subsection{What each model leaves out of the biology}
+Each mechanism is a deliberate simplification, kept small enough to run all combinations many times
+(Table~\ref{tab:simplify}). The results are about these models, not about the full biology.
+
+\begin{table}[htb]
+\centering
+\caption{The three mechanisms: what biology does, what we built, and what is left out.}
+\label{tab:simplify}
+\small
+\begin{tabular}{p{0.13\linewidth}p{0.25\linewidth}p{0.25\linewidth}p{0.26\linewidth}}
+\toprule
+Mechanism & In the brain & In our model & Left out \\
+\midrule
+M1 neuromodulation & Dopamine neurons broadcast a reward-prediction error that gates plasticity
+at recently active synapses (three-factor rule). & A per-sample prediction error, $|r - c|$, that
+weights each sample's loss; learning still runs through backpropagation. & Eligibility traces,
+dopamine dynamics (tonic and phasic), local plasticity; the signal reweights gradients instead of
+gating synapses. \\
+\addlinespace
+M2 dendrites & Branched trees with active conductances (NMDA spikes, calcium plateaus), each branch
+with its own non-linearity and time constants. & Two compartments: a fixed random half of the input
+synapses passes through a static $\tanh$ saturation, summed instantly at the soma. & Dendritic time
+constants and spikes, many branches, learned synapse placement; recurrent input stays linear. \\
+\addlinespace
+M3 astrocytes & Each astrocyte senses transmitter release at many thousands of synapses, signals with
+calcium over seconds to minutes and releases gliotransmitters that change transmission and
+plasticity. & One slow scalar per block of 32 neurons, driven by their mean firing, that scales the
+size of their weight updates after the optimiser step. & Calcium dynamics, gliotransmission, any
+effect on transmission itself, real spatial territories (blocks are index ranges); time is counted
+in training steps, not seconds. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Training, tuning and statistics}
 All variants use Adam (learning rate $10^{-3}$), batch 128 and 50 epochs. Within a seed, all variants
 share initialisation and data order (paired design). Runs are bit-for-bit reproducible at a fixed CPU
@@ -163,6 +197,19 @@ averaged over the third mechanism (twice the textbook factorial interaction). Pa
 use paired t-tests on per-seed differences and report the share of seeds won
 \citep{agarwal2021precipice}; equivalence is tested with two one-sided tests (TOST). Confirmatory
 tests use fresh seeds only, with the hypothesis, test and seeds committed before the runs.
+
+\subsection{Changes from the proposal}
+Four planned items changed. (1) The proposal planned an N-MNIST warm-up before SHD; we skipped it
+because the baseline reached the published SHD reference directly (71.8\% vs 71.4\%). (2) It planned a
+Brian2 check of the neuron dynamics in isolation; we did not run it, and instead unit-tested each
+mechanism in the training code: M1's weights have mean one, carry no gradient and rank confident
+mistakes highest; M2 keeps the parameter count; M3's gate starts neutral, has mean one, follows the
+chosen direction and scales each neuron's update after the optimiser step; both placebos behave as
+specified. (3) The first written proposal described M1 as one global scalar scaling the update; Adam's
+per-weight normalisation largely cancels such a scalar, so M1 weights samples instead, as in the
+proposal presentation. (4) The planned 40 runs (8 variants $\times$ 5 seeds) grew into fresh-seed
+confirmations and the further tests of Sections~\ref{sec:conf4}--\ref{sec:h3}, and the stretch goal (H3)
+was run.
 
 \subsection{Two ways to pick the evaluated weights}
 We evaluate each run twice on the test set: with the weights from the epoch of best validation
@@ -435,10 +482,46 @@ $p = 0.04$ uncorrected), and class-incremental accuracy stayed at 17--18\% in ev
 \paragraph{Hypotheses.} H1 is supported: dendrites give the largest and the only consistent accuracy
 gain, $+4.8$ and $+4.5$ points in two pre-registered tests, the second against a tuned baseline, close to the 4.65 points that \citet{zheng2024dendritic} report
 for dendritic time constants in a controlled feed-forward comparison, even though our branch is a
-static saturation rather than a temporal mechanism and the networks differ. H2 cannot be tested as framed: M3 never helps, so there is nothing for neuromodulation to
-overlap with. H3 is not supported: although astrocyte gating mattered mainly for continual learning in
+static saturation rather than a temporal mechanism and the networks differ. H2 is not supported. It
+predicted a negative M1$\times$M3 interaction; the estimate was positive in both factorials ($+1.2$
+points at the shared learning rate, Holm $p = 0.74$; $+1.0$, $[+0.05, +1.98]$, Holm $p = 0.21$ at tuned
+rates), and the interaction on synaptic operations was not significant at the shared rate. Since M3
+has no effect of its own, there is little for neuromodulation to overlap with. H3 is not supported: although astrocyte gating mattered mainly for continual learning in
 prior work \citep{dong2026agmp}, our gate did not reduce forgetting on a five-task split of SHD
 (Section~\ref{sec:h3}).
+
+\paragraph{Additive, redundant or harmful?} Table~\ref{tab:verdict} answers the proposal's question
+for each mechanism and pair. No interaction survived correction in either factorial, so the
+mechanisms combine additively: each contributes its own effect, and no pair is more or less than the
+sum of its parts.
+
+\begin{table}[htb]
+\centering
+\caption{Verdict per mechanism and pair (final-epoch weights; factorial estimates at the shared and
+the tuned learning rates).}
+\label{tab:verdict}
+\small
+\begin{tabular}{p{0.16\linewidth}p{0.14\linewidth}p{0.6\linewidth}}
+\toprule
+Mechanism & Verdict & Evidence \\
+\midrule
+M2 dendrites & Helps & $+4.5$ to $+6.0$ points in the main tests, mostly on unseen speakers;
+$+3.3$ to $+6.4$ at other sizes and without recurrence. Harmful under deleted or jittered input spikes. \\
+M1 neuromodulation & Helps cost; redundant & Cuts the dendrites' synaptic operations by 14--16\%
+(needs recurrence); accuracy effect small and unsettled. A plain spike penalty does the same job more
+cheaply. \\
+M3 astrocyte gate & No effect & Equivalent to zero (pre-registered TOST); harmful at strong gains;
+no help at any timescale or for memory. \\
+\addlinespace
+M1 + M2 & Additive & Accuracy from M2, cost saving from M1; interaction $+1.7$ and $+0.4$ points, not
+significant. \\
+M1 + M3 & Additive (H2 not supported) & Interaction $+1.2$ and $+1.0$, not significant; no sign of
+overlap. \\
+M2 + M3 & Additive & Interaction $-1.3$ (Holm $p = 0.16$) and $+0.35$; M3 adds nothing to M2. \\
+M1 + M2 + M3 & Additive & Three-way interaction $-0.3$ and $+0.9$, not significant. \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Dendrites help on new speakers.} The dendritic gain is mostly on speakers absent from
 training ($+5.6$ and $+4.9$ in the two tests, against $+0.2$ and $+2.1$ on seen speakers). A saturating branch caps how much any one group of
