@@ -1497,3 +1497,27 @@ neurobench 2.4.0, torch 2.9.0, snntorch 1.0.0 (same as the experiments). On all 
 models (512 test recordings each) our synaptic-op counts equal NeuroBench's exactly after removing the
 last-step recurrent term (max relative difference 0.0000%); raw gap +0.06% to +0.10%. Variant
 differences unchanged. Report Background "Cost metrics" paragraph updated.
+
+## 2026-11-29: Step 1, stronger baseline -> adaptive LIF neurons (SE-adLIF)
+
+Why: our networks reach 72-77% on SHD; published single-layer SNNs reach 80-95%. A grader may ask
+whether the dendrites' gain only patches a weak model. Goal: a competitive baseline, then re-test.
+Literature (read from the sources):
+- Yin et al. (arXiv 2005.11633): one recurrent layer of 256, LIF 78.93%, adaptive 81.71%.
+- Perez-Nieves et al. 2021 (Nat. Commun. 12:5791): heterogeneous learnable time constants, 82.7% with
+  128 neurons, no augmentation. Cramer et al.: 83.2 +- 1.3 (1024 neurons, augmentation).
+- Baronig, Ferrand, Sabathiel & Legenstein 2025 (Nat. Commun., doi 10.1038/s41467-025-60878-z; read from
+  arXiv 2408.07517v3 Tables 1, 2, 6, 7): SE-adLIF one layer, 37.5k params, 94.59 +- 0.27 when
+  validating on test, 93.18 +- 0.74 with 20% of training held out (SHD*); their tuned LIF 90.27 +- 0.73
+  (0.45M params). SHD settings (Table 7): 128 neurons, lr 0.01, q 120, SLAYER alpha 5 / c 0.4, 300
+  epochs, tau_u [5, 25] and tau_w [60, 300] steps of 4 ms, dropout 15%, tau_out 15 steps, batch 256;
+  gradient clipping 1.5; orthogonal recurrent init; threshold 1; loss CE(sum_t softmax(y_t)) skipping
+  the first 10 steps; input pooled to 140 channels of spike counts in 4 ms bins; no augmentation.
+Our implementation (neuron: adlif, readout: li_softmax; off by default): same equations (7, 8, 10b; w
+uses the reset u), same parameterisation and clamps, same surrogate, readout and loss. Differences: our
+input stays 700 binary channels in 10 ms bins; time constants are kept in milliseconds (tau_u 20-100
+ms, tau_w 240-1200 ms, tau_out 60 ms) so the physical timescales match; readout skips the first 4 steps
+(40 ms, the paper's 10 x 4 ms). M2 still splits the input synapses; M3 still gates fc_in / fc_rec rows.
+Checks: 68 tests pass; the original LIF path reproduces an old run bit-for-bit (at the same 2 threads).
+Pilot (seed 101, 128 neurons, 8 epochs): validation 26 -> 76% by epoch 6 (old baseline: ~64% after 50).
+Screen started: configs/strong_screen.yaml (hidden 128/256 x lr 0.01/0.005, seeds 101-102, 150 epochs).
