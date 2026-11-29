@@ -1,0 +1,11 @@
+# Step 1c: re-tune the dendrites' saturation level on the strong baseline (input currents now have a
+# different scale). Same tuning seeds, epochs and selection rule (val last-5 mean) as the baseline.
+# Run with: python -m snnablate.tune --tune configs/strong_m2.yaml --out results/strong_m2 --workers 4
+seeds: [101, 102]
+epochs: 40
+search:
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, m2_saturation: 0.5}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, m2_saturation: 1.0}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, m2_saturation: 2.0}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, m2_saturation: 4.0}

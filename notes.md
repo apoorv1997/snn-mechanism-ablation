@@ -1521,3 +1521,20 @@ ms, tau_w 240-1200 ms, tau_out 60 ms) so the physical timescales match; readout 
 Checks: 68 tests pass; the original LIF path reproduces an old run bit-for-bit (at the same 2 threads).
 Pilot (seed 101, 128 neurons, 8 epochs): validation 26 -> 76% by epoch 6 (old baseline: ~64% after 50).
 Screen started: configs/strong_screen.yaml (hidden 128/256 x lr 0.01/0.005, seeds 101-102, 150 epochs).
+
+## 2026-11-29: Step 1 screens -> strong baseline fixed (validation only; test shown for information)
+
+Architecture screen (configs/strong_screen.yaml, seeds 101-102, 150 epochs, val last-5 mean):
+h128 lr 0.01 76.8; **h256 lr 0.01 79.8 (chosen)**; h128 lr 0.005 77.0; h256 lr 0.005 78.4. Validation
+peaks at epochs ~20-30 (smoothed 82.0) then drifts down; train reaches 100%. Test (info) 83.9-86.4.
+Input screen (configs/strong_input.yaml, h256 lr 0.01, 40 epochs):
+| input | val last-5 (per seed) | test, info | ops | params |
+|---|---|---|---|---|
+| 700 binary, 10 ms | 80.3 (82.1, 78.5) | 87.6 | 4.02M | 251,156 |
+| 140 counts, 10 ms | 84.9 (84.2, 85.6) | 90.8 | 4.59M | 107,796 |
+| **140 counts, 4 ms (chosen by the rule)** | 85.9 (87.6, 84.2) | 90.6 | 7.75M | 107,796 |
+4 ms vs 10 ms is within seed noise; chosen by the pre-set rule (also the paper's format), at 1.7x ops.
+Strong baseline: adLIF, 256 neurons, 140 pooled spike counts in 4 ms bins (300 steps), lr 0.01, batch
+256, dropout 0.15, grad clip 1.5, no recurrent cap, li_softmax readout skipping 10 steps, 40 epochs.
+~90.6% test (info) vs 71.8% for the original baseline; published: tuned LIF 90.27, SE-adLIF* 93.18.
+Next: re-tune M2's saturation on this network (configs/strong_m2.yaml), same budget and rule.
