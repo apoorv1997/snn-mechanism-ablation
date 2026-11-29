@@ -39,11 +39,13 @@ def download_shd(data_dir: str | Path) -> None:
 @dataclass
 class SpikeSet:
     """Sparse binned recordings. Sample i's active (bin, channel) cells are flat[offsets[i]:offsets[i+1]]."""
-    flat: np.ndarray      # int32, bin * N_CHANNELS + channel
+    flat: np.ndarray      # int32, bin * n_channels + channel (repeated once per spike when counts)
     offsets: np.ndarray   # int64, length n + 1
     labels: np.ndarray    # int64
     speakers: np.ndarray  # int64
     n_bins: int
+    n_channels: int = N_CHANNELS
+    counts: bool = False  # True: a cell holds the number of spikes; False: 1 if any spike
 
     def __len__(self) -> int:
         return len(self.labels)
@@ -53,20 +55,29 @@ class SpikeSet:
         lengths = np.array([len(p) for p in pieces], dtype=np.int64)
         offsets = np.concatenate([[0], np.cumsum(lengths)])
         flat = np.concatenate(pieces) if pieces else np.zeros(0, np.int32)
-        return SpikeSet(flat, offsets, self.labels[idx], self.speakers[idx], self.n_bins)
+        return SpikeSet(flat, offsets, self.labels[idx], self.speakers[idx], self.n_bins, self.n_channels, self.counts)
 
     def dense(self, idx: np.ndarray) -> torch.Tensor:
-        """Binary tensor [batch, n_bins, N_CHANNELS] for the given samples."""
-        cells = self.n_bins * N_CHANNELS
+        """Tensor [batch, n_bins, n_channels] for the given samples (binary, or spike counts)."""
+        cells = self.n_bins * self.n_channels
         out = np.zeros(len(idx) * cells, dtype=np.float32)
         for k, i in enumerate(idx):
-            out[k * cells + self.flat[self.offsets[i]:self.offsets[i + 1]]] = 1.0
-        return torch.from_numpy(out.reshape(len(idx), self.n_bins, N_CHANNELS))
+            cell = k * cells + self.flat[self.offsets[i]:self.offsets[i + 1]]
+            if self.counts:
+                np.add.at(out, cell, 1.0)
+            else:
+                out[cell] = 1.0
+        return torch.from_numpy(out.reshape(len(idx), self.n_bins, self.n_channels))
 
 
-def bin_h5(path: str | Path, dt_ms: float, max_time_s: float) -> SpikeSet:
-    """Read an SHD-format h5 file and bin spikes into dt_ms steps up to max_time_s."""
+def bin_h5(path: str | Path, dt_ms: float, max_time_s: float, pool: int = 1, counts: bool = False) -> SpikeSet:
+    """Read an SHD-format h5 file and bin spikes into dt_ms steps up to max_time_s.
+
+    pool > 1 merges groups of neighbouring channels (700 -> 700 / pool); counts keeps the number of
+    spikes per cell instead of 1 if any.
+    """
     n_bins = int(round(max_time_s * 1000 / dt_ms))
+    n_channels = N_CHANNELS // pool
     with h5py.File(path, "r") as f:
         times, units = f["spikes"]["times"], f["spikes"]["units"]
         labels = np.asarray(f["labels"], dtype=np.int64)
@@ -76,28 +87,36 @@ def bin_h5(path: str | Path, dt_ms: float, max_time_s: float) -> SpikeSet:
             t, u = np.asarray(times[i]), np.asarray(units[i]).astype(np.int64)
             keep = t < max_time_s
             b = (t[keep] * 1000 / dt_ms).astype(np.int64)
-            pieces.append(np.unique(b * N_CHANNELS + u[keep]).astype(np.int32))  # several spikes in one bin count once
+            cells = b * n_channels + u[keep] // pool
+            if counts:
+                pieces.append(np.sort(cells).astype(np.int32))
+            else:
+                pieces.append(np.unique(cells).astype(np.int32))  # several spikes in one bin count once
     lengths = np.array([len(p) for p in pieces], dtype=np.int64)
-    return SpikeSet(np.concatenate(pieces), np.concatenate([[0], np.cumsum(lengths)]), labels, speakers, n_bins)
+    return SpikeSet(np.concatenate(pieces), np.concatenate([[0], np.cumsum(lengths)]), labels, speakers, n_bins,
+                    n_channels, counts)
 
 
-def load_split(data_dir: str | Path, split: str, dt_ms: float, max_time_s: float) -> SpikeSet:
+def load_split(data_dir: str | Path, split: str, dt_ms: float, max_time_s: float, pool: int = 1,
+               counts: bool = False) -> SpikeSet:
     """Binned 'train' or 'test' split, cached as .npz next to the raw file."""
     data_dir = Path(data_dir)
-    cache = data_dir / f"shd_{split}_dt{dt_ms:g}_T{max_time_s:g}.npz"
+    suffix = (f"_pool{pool}" if pool > 1 else "") + ("_counts" if counts else "")
+    cache = data_dir / f"shd_{split}_dt{dt_ms:g}_T{max_time_s:g}{suffix}.npz"
     if cache.exists():
         z = np.load(cache)
-        return SpikeSet(z["flat"], z["offsets"], z["labels"], z["speakers"], int(z["n_bins"]))
+        return SpikeSet(z["flat"], z["offsets"], z["labels"], z["speakers"], int(z["n_bins"]),
+                        N_CHANNELS // pool, counts)
     download_shd(data_dir)
-    s = bin_h5(data_dir / f"shd_{split}.h5", dt_ms, max_time_s)
+    s = bin_h5(data_dir / f"shd_{split}.h5", dt_ms, max_time_s, pool, counts)
     np.savez(cache, flat=s.flat, offsets=s.offsets, labels=s.labels, speakers=s.speakers, n_bins=s.n_bins)
     return s
 
 
 def make_splits(cfg) -> tuple[SpikeSet, SpikeSet, SpikeSet]:
     """(train, val, test). Validation = whole speakers held out of the training file."""
-    full = load_split(cfg.data_dir, "train", cfg.dt_ms, cfg.max_time_s)
-    test = load_split(cfg.data_dir, "test", cfg.dt_ms, cfg.max_time_s)
+    full = load_split(cfg.data_dir, "train", cfg.dt_ms, cfg.max_time_s, cfg.input_pool, cfg.input_counts)
+    test = load_split(cfg.data_dir, "test", cfg.dt_ms, cfg.max_time_s, cfg.input_pool, cfg.input_counts)
     held = np.isin(full.speakers, cfg.val_speakers)
     return full.subset(np.where(~held)[0]), full.subset(np.where(held)[0]), test
 

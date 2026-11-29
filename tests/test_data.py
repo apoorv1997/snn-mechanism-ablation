@@ -57,3 +57,14 @@ def test_real_shd_counts():
     train, val, test = make_splits(Config())
     assert len(train) + len(val) == 8156 and len(test) == 2264
     assert np.isin(test.speakers, [4, 5]).mean() > 0.8  # most test recordings are unseen speakers
+
+
+def test_pooled_counts(tmp_path):
+    # two spikes in channels 0 and 3 in the same 10 ms bin; channel 3 spikes twice more later in the bin
+    path = tmp_path / "shd_train.h5"
+    write_fake_shd(path, [(np.array([0.001, 0.002, 0.004, 0.005]), np.array([0, 3, 3, 3]))], [1], [0])
+    binary = bin_h5(path, dt_ms=10, max_time_s=1.2)
+    pooled = bin_h5(path, dt_ms=10, max_time_s=1.2, pool=5, counts=True)
+    assert binary.dense(np.array([0]))[0, 0].sum() == 2            # channels 0 and 3, once each
+    x = pooled.dense(np.array([0]))[0]
+    assert x.shape == (120, 140) and x[0, 0] == 4 and x.sum() == 4  # all four spikes land in group 0

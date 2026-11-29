@@ -19,6 +19,8 @@ class Config:
     dt_ms: float = 10.0
     max_time_s: float = 1.2
     val_speakers: list[int] = field(default_factory=lambda: [3, 10])
+    input_pool: int = 1        # merge groups of this many neighbouring input channels (700 -> 700 / pool)
+    input_counts: bool = False # feed spike counts per time bin instead of 1 if any spike
     # network
     hidden: int = 256
     beta: float = 0.95

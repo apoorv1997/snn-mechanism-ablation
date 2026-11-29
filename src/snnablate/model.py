@@ -84,8 +84,9 @@ class SNN(nn.Module):
     parameter count equals the baseline's.
     """
 
-    def __init__(self, cfg, n_in: int = N_CHANNELS, n_out: int = N_CLASSES):
+    def __init__(self, cfg, n_in: int | None = None, n_out: int = N_CLASSES):
         super().__init__()
+        n_in = n_in or N_CHANNELS // cfg.input_pool
         h = cfg.hidden
         self.fc_in = nn.Linear(n_in, h)
         self.fc_rec = nn.Linear(h, h, bias=False)

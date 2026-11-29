@@ -1,0 +1,9 @@
+# Step 1b: input format for the adaptive-LIF baseline (best screen setting), tuning seeds, validation only.
+# Run with: python -m snnablate.tune --tune configs/strong_input.yaml --out results/strong_input --workers 4
+seeds: [101, 102]
+epochs: 40
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, readout_skip_steps: 4}                                                # 700 binary, 10 ms
+    - {neuron: adlif, readout: li_softmax, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, readout_skip_steps: 4, input_pool: 5, input_counts: true}             # 140 counts, 10 ms
+    - {neuron: adlif, readout: li_softmax, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, readout_skip_steps: 10, input_pool: 5, input_counts: true, dt_ms: 4.0} # 140 counts, 4 ms (paper)
