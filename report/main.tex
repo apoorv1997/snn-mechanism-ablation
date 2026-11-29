@@ -94,7 +94,11 @@ mattered mostly for continual learning and little on SHD \citep{dong2026agmp}.
 
 \paragraph{Cost metrics.} We report effective synaptic operations and activation sparsity as defined
 by NeuroBench \citep{yik2025neurobench}, with an illustrative 0.9\,pJ per accumulate
-\citep{horowitz2014energy}.
+\citep{horowitz2014energy}. We cross-checked our counts against the NeuroBench library's own
+per-layer counter (version 2.4.0) on 60 trained networks and 512 test recordings: they agree exactly
+except that our formula also counts the last time step's spikes into the recurrent layer, a step that
+never runs ($<0.1\%$ of operations); the differences between variants are unchanged ($-13.5\%$ for
+M1+M2 vs M2 by both counts).
 
 % =============================================================================================
 \section{Methods}

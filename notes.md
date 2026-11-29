@@ -185,6 +185,11 @@ gradient (pilot replay test, A11).
 - `energy_pj` = 0.9 pJ x eff_synaptic_ops (45 nm accumulate, Horowitz 2014). Illustrative only.
 - `footprint_bytes` = parameters + buffers.
 - Not counted: M2's tanh; any training-time cost of M1 or M3 (all metrics are inference-time).
+- Cross-checked 2026-11-29 against NeuroBench 2.4.0's single_layer_MACs (scripts/neurobench_check.py,
+  env ~/.venvs/neurobench with torch 2.9.0 / snntorch 1.0.0; results/neurobench/check.json): 60
+  confirmation-4 models x 512 test recordings. Identical after removing one term our formula adds:
+  the last time step's spikes into the recurrent layer (a step that never runs), 0.06-0.10% of ops.
+  M1+M2 vs M2 saving: -13.51% ours, -13.50% NeuroBench.
 
 ## A8. Statistics (`src/snnablate/analyze.py`)
 
@@ -1484,3 +1489,11 @@ a simplifications table (biology vs model vs left out, promised in the proposal'
 "Changes from the proposal" subsection (N-MNIST warm-up skipped, Brian2 check replaced by unit tests,
 M1 per-sample not global, run count grew), a direct H2 answer (not supported: M1xM3 +1.2 / +1.0, n.s.),
 and an additive/redundant/harmful verdict table. 16 pages, compiles clean.
+
+## 2026-11-29: NeuroBench cross-check done
+
+Rebuilt the NeuroBench environment at ~/.venvs/neurobench (the old one was in a wiped temp folder);
+neurobench 2.4.0, torch 2.9.0, snntorch 1.0.0 (same as the experiments). On all 60 confirmation-4
+models (512 test recordings each) our synaptic-op counts equal NeuroBench's exactly after removing the
+last-step recurrent term (max relative difference 0.0000%); raw gap +0.06% to +0.10%. Variant
+differences unchanged. Report Background "Cost metrics" paragraph updated.
