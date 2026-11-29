@@ -54,6 +54,8 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             opt.zero_grad()
             loss.backward()
             norms.append(torch.nn.utils.get_total_norm([p.grad for p in model.parameters() if p.grad is not None]).item())
+            if cfg.grad_clip:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.grad_clip)
             before = gate.snapshot() if gate else None
             opt.step()
             if gate:
@@ -61,6 +63,8 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
                 gate.apply(before)
             if cfg.rec_max_gain:
                 model.cap_recurrent_gain(cfg.rec_max_gain)
+            if cfg.neuron == "adlif":
+                model.adlif.clamp()
             losses += loss.item() * len(y)
             hits += (logits.argmax(1) == y).sum().item()
             n += len(y)

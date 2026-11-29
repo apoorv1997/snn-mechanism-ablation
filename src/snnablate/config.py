@@ -22,7 +22,13 @@ class Config:
     # network
     hidden: int = 256
     beta: float = 0.95
-    readout: str = "mean"
+    readout: str = "mean"      # mean | max over time of the readout membrane | li_softmax (see model.py)
+    neuron: str = "lif"        # lif (snnTorch Leaky, fixed decay) | adlif (adaptive LIF, Baronig et al. 2025)
+    tau_u_ms: list[float] = field(default_factory=lambda: [20.0, 100.0])    # adlif: membrane time constant range
+    tau_w_ms: list[float] = field(default_factory=lambda: [240.0, 1200.0])  # adlif: adaptation time constant range
+    tau_out_ms: float = 60.0   # li_softmax readout time constant
+    adlif_q: float = 120.0     # adlif: a = q * a_hat (a_hat in [0, 1]), b = q * b_hat (b_hat in [0, 2])
+    readout_skip_steps: int = 0  # li_softmax: ignore the readout's first steps (it has seen too little yet)
     rec_init_scale: float = 1.0
     rec_max_gain: float = 0.0  # cap on the recurrent weights' singular values; 0 = no cap
     # training
@@ -32,6 +38,7 @@ class Config:
     dropout: float = 0.0       # share of hidden spikes dropped during training (0 = off)
     weight_decay: float = 0.0  # decoupled weight decay (AdamW); 0 = plain Adam
     rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
+    grad_clip: float = 0.0     # rescale the gradient when its norm exceeds this (0 = off)
     device: str = "cpu"
     save_model: bool = False   # write the final-epoch weights to <out>/models/<variant>_s<seed>.pt
     seed: int = 0

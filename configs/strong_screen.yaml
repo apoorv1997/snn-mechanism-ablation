@@ -1,0 +1,11 @@
+# Step 1 (stronger baseline): screen the adaptive-LIF network (Baronig et al. 2025) on tuning seeds,
+# validation only. 150 epochs; the validation curve also sets the training length.
+# Run with: python -m snnablate.tune --tune configs/strong_screen.yaml --out results/strong_screen --workers 4
+seeds: [101, 102]
+epochs: 150
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 4, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 128, lr: 0.01}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 4, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 4, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 128, lr: 0.005}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 4, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.005}

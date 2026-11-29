@@ -1,4 +1,9 @@
-"""Recurrent LIF network. M2 (dendrites) changes how each hidden neuron combines its inputs."""
+"""Recurrent spiking network. M2 (dendrites) changes how each hidden neuron combines its inputs.
+
+Two hidden-neuron models: snnTorch's leaky integrate-and-fire with one fixed decay (the original
+baseline), or the adaptive LIF of Baronig et al. (2025), "SE-adLIF": every neuron learns its own membrane
+and adaptation time constants and its adaptation strengths.
+"""
 from __future__ import annotations
 
 import torch
@@ -8,6 +13,66 @@ import snntorch as snn
 from snntorch import surrogate
 
 from .data import N_CHANNELS, N_CLASSES
+
+
+class SlayerSpike(torch.autograd.Function):
+    """Heaviside step forward; SLAYER surrogate c * alpha / (2 exp(alpha |v|)) backward."""
+    ALPHA, C = 5.0, 0.4
+
+    @staticmethod
+    def forward(ctx, v):
+        ctx.save_for_backward(v)
+        return (v > 0).float()
+
+    @staticmethod
+    def backward(ctx, grad):
+        (v,) = ctx.saved_tensors
+        a, c = SlayerSpike.ALPHA, SlayerSpike.C
+        return grad * c * a / (2 * torch.exp(a * v.abs()))
+
+
+class AdLIF(nn.Module):
+    """Adaptive LIF neurons, symplectic-Euler form (Baronig et al. 2025, eqs. 7, 8, 10):
+
+        u_hat = alpha * u + (1 - alpha) * (I - w)
+        s     = step(u_hat - 1)
+        u     = u_hat * (1 - s)                        (reset; s detached)
+        w     = beta * w + (1 - beta) * (a * u + b * s)  (uses the reset u)
+
+    alpha = exp(-1/tau_u), beta = exp(-1/tau_w), time constants in steps. Each neuron learns tau_u,
+    tau_w, a and b, stored as numbers in [0, 1] (or [0, 2] for b) mapped onto their ranges, so Adam
+    sees parameters of similar size. clamp() keeps them in range after every update.
+    """
+
+    def __init__(self, cfg, h: int):
+        super().__init__()
+        steps = lambda ms: [t / cfg.dt_ms for t in ms]  # noqa: E731
+        self.tau_u_range, self.tau_w_range = steps(cfg.tau_u_ms), steps(cfg.tau_w_ms)
+        self.q = cfg.adlif_q
+        self.theta_u = nn.Parameter(torch.rand(h))
+        self.theta_w = nn.Parameter(torch.rand(h))
+        self.a_hat = nn.Parameter(torch.rand(h))
+        self.b_hat = nn.Parameter(2 * torch.rand(h))
+
+    def decays(self):
+        (u0, u1), (w0, w1) = self.tau_u_range, self.tau_w_range
+        alpha = torch.exp(-1 / (u0 + self.theta_u * (u1 - u0)))
+        beta = torch.exp(-1 / (w0 + self.theta_w * (w1 - w0)))
+        return alpha, beta
+
+    def step(self, cur, u, w, alpha, beta):
+        u_hat = alpha * u + (1 - alpha) * (cur - w)
+        s = SlayerSpike.apply(u_hat - 1.0)
+        u = u_hat * (1 - s.detach())
+        w = beta * w + (1 - beta) * (self.q * self.a_hat * u + self.q * self.b_hat * s)
+        return s, u, w
+
+    @torch.no_grad()
+    def clamp(self):
+        self.theta_u.clamp_(0, 1)
+        self.theta_w.clamp_(0, 1)
+        self.a_hat.clamp_(0, 1)
+        self.b_hat.clamp_(0, 2)
 
 
 class SNN(nn.Module):
@@ -25,9 +90,16 @@ class SNN(nn.Module):
         self.fc_in = nn.Linear(n_in, h)
         self.fc_rec = nn.Linear(h, h, bias=False)
         self.fc_out = nn.Linear(h, n_out)
-        with torch.no_grad():
-            self.fc_rec.weight.mul_(cfg.rec_init_scale)  # 1.0 = PyTorch's default init
-        self.lif = snn.Leaky(beta=cfg.beta, spike_grad=surrogate.atan())
+        self.neuron = cfg.neuron
+        if cfg.neuron == "adlif":
+            nn.init.orthogonal_(self.fc_rec.weight)  # as in Baronig et al. (2025)
+            self.adlif = AdLIF(cfg, h)
+        else:
+            with torch.no_grad():
+                self.fc_rec.weight.mul_(cfg.rec_init_scale)  # 1.0 = PyTorch's default init
+            self.lif = snn.Leaky(beta=cfg.beta, spike_grad=surrogate.atan())
+        self.gamma = float(torch.exp(torch.tensor(-cfg.dt_ms / cfg.tau_out_ms)))  # li_softmax readout decay
+        self.skip = cfg.readout_skip_steps
         self.beta, self.readout = cfg.beta, cfg.readout
         self.dropout = nn.Dropout(cfg.dropout) if cfg.dropout > 0 else None
         self.m2, self.sat = cfg.m2, cfg.m2_saturation
@@ -52,18 +124,33 @@ class SNN(nn.Module):
             w_lin = self.fc_in.weight * (~self.branch)
             w_sat = self.fc_in.weight * self.branch
         agg = torch.full_like(out_mem, -torch.inf) if self.readout == "max" else torch.zeros_like(out_mem)
+        if self.neuron == "adlif":
+            w_adapt = torch.zeros(b, h, device=x.device)
+            alpha, beta = self.adlif.decays()
         hidden_spikes = torch.zeros(b, h, device=x.device)
         spike_sum = torch.zeros((), device=x.device)  # keeps its gradient, for the SR penalty
         for t in range(t_steps):
             cur = self.input_current(x[:, t], w_lin, w_sat) + self.fc_rec(spk)
-            spk, mem = self.lif(cur, mem)
+            if self.neuron == "adlif":
+                spk, mem, w_adapt = self.adlif.step(cur, mem, w_adapt, alpha, beta)
+            else:
+                spk, mem = self.lif(cur, mem)
             hidden_spikes = hidden_spikes + spk.detach()
             spike_sum = spike_sum + spk.sum()
             if self.dropout is not None:  # dropped spikes reach neither the readout nor the recurrent layer
                 spk = self.dropout(spk)
+            if self.readout == "li_softmax":  # leaky integrator; average its softmax over time
+                out_mem = self.gamma * out_mem + (1 - self.gamma) * self.fc_out(spk)
+                if t >= self.skip:
+                    agg = agg + out_mem.softmax(dim=1)
+                continue
             out_mem = self.beta * out_mem + self.fc_out(spk)
             agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
-        logits = agg if self.readout == "max" else agg / t_steps
+        if self.readout == "li_softmax":
+            # log of the mean class probability: cross-entropy on it is Baronig et al.'s loss
+            logits = torch.log(agg / (t_steps - self.skip) + 1e-12)
+        else:
+            logits = agg if self.readout == "max" else agg / t_steps
         stats = {
             "input_spikes": x.detach().sum(dim=(1, 2)),   # [batch]
             "hidden_spikes": hidden_spikes,              # [batch, hidden], counts over time

@@ -33,10 +33,14 @@ def tiny_shd(tmp_path):
     return tmp_path
 
 
-@pytest.mark.parametrize("variant", ["base", "M1", "M2", "M3", "M1+M2+M3", "M1P", "M3P", "M2+SR"])
+@pytest.mark.parametrize("variant", ["base", "M1", "M2", "M3", "M1+M2+M3", "M1P", "M3P", "M2+SR", "adlif:M1+M2+M3"])
 def test_run_end_to_end(tiny_shd, tmp_path, variant):
+    extra = []
+    if variant.startswith("adlif:"):  # same mechanisms on the adaptive-neuron network
+        variant = variant.split(":")[1]
+        extra = ["neuron=adlif", "readout=li_softmax", "readout_skip_steps=2", "rec_max_gain=0", "grad_clip=1.5"]
     cfg = load_config(None, variant, [f"data_dir={tiny_shd}", "hidden=8", "epochs=2", "batch_size=8", "seed=3",
-                                      "spike_reg_strength=1.0"])
+                                      "spike_reg_strength=1.0", *extra])
     res = run(cfg, tmp_path / "runs", log=lambda *_: None)
     saved = json.loads((tmp_path / "runs" / f"{variant}_s3.json").read_text())
     assert saved["variant"] == variant and len(saved["history"]) == 2

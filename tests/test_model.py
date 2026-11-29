@@ -82,3 +82,36 @@ def test_weight_decay_uses_adamw(tmp_path):
     from snnablate.config import load_config
     cfg = load_config(None, "base", ["weight_decay=0.01", "hidden=8"])
     assert cfg.weight_decay == 0.01 and cfg.dropout == 0.0
+
+
+def adlif_cfg(**kw):
+    return small(neuron="adlif", readout="li_softmax", readout_skip_steps=2, rec_max_gain=0.0, **kw)
+
+
+def test_adlif_forward_gradients_and_probabilities():
+    torch.manual_seed(0)
+    m = SNN(adlif_cfg())
+    x = (torch.rand(3, 12, 700) < 0.2).float()
+    logits, st = m(x)
+    assert logits.shape == (3, 20)
+    assert torch.allclose(logits.exp().sum(1), torch.ones(3), atol=1e-4)  # log of a mean softmax
+    logits.sum().backward()
+    for p in (m.fc_in.weight, m.adlif.theta_u, m.adlif.theta_w, m.adlif.a_hat, m.adlif.b_hat):
+        assert p.grad is not None and torch.isfinite(p.grad).all()
+
+
+def test_adlif_clamp_keeps_parameters_in_range():
+    m = SNN(adlif_cfg())
+    with torch.no_grad():
+        m.adlif.theta_u.fill_(3.0); m.adlif.a_hat.fill_(-1.0); m.adlif.b_hat.fill_(5.0)
+    m.adlif.clamp()
+    assert m.adlif.theta_u.max() == 1 and m.adlif.a_hat.min() == 0 and m.adlif.b_hat.max() == 2
+    alpha, beta = m.adlif.decays()
+    assert ((0 < alpha) & (alpha < 1)).all() and ((0 < beta) & (beta < 1)).all()
+
+
+def test_adlif_works_with_dendrites():
+    torch.manual_seed(0)
+    m = SNN(adlif_cfg(m2=True))
+    x = (torch.rand(2, 6, 700) < 0.2).float()
+    assert torch.isfinite(m(x)[0]).all()
