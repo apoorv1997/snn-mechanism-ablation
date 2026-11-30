@@ -1612,3 +1612,16 @@ Failed runs are rerun with the same seed; no run is dropped. No other seeds are 
 significant (equivalent within +-1.5, Holm p 0.0013); S3 not significant (M1+M2 - M2 ops +0.5%, Holm p
 0.61). Secondary: M2 cuts ops 14.8% vs base (12/12). Full tables in A10.21; headline in A2 item 16.
 Analysis added as `scripts/analyze_phases.py confirm5`.
+
+## 2026-11-29: robustness of the confirmation 5 models, method (written and pushed before scoring)
+
+Secondary and descriptive, as pre-registered for confirmation 5. The 36 saved models are scored on the
+test set under the same three corruptions as Phase 3, applied per spike to the 140-channel count input:
+deletion (binomial thinning, keep each spike with 1 - p; p 0.1/0.25/0.5), insertion (Poisson extra
+spikes, on average q x the recording's own count; q 0.1/0.25/0.5), jitter (each spike shifted by a
+uniform whole number of 4 ms bins in [-k, k]; k 1/2/3/5/10 = 4 to 40 ms; spikes no longer merge).
+Corruptions are seeded by (kind, level, batch), so all models see identical inputs. Clean scores
+reproduce test_last exactly (checked on M2 s59). Comparisons: M2 - base and M1+M2 - M2 per level,
+paired by seed. Phase 3's jitter was in 10 ms bins (+-1/2/4 = 10/20/40 ms), so only the 20 and 40 ms
+levels match by maximum shift; deletion and insertion levels match directly. Count input already sums
+5 neighbouring channels, so a 10% deletion here removes 10% of the same raw spikes as before.

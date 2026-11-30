@@ -35,3 +35,29 @@ def test_same_seed_same_corruption():
     a = corrupt(x, "jitter", 4, torch.Generator().manual_seed(7))
     b = corrupt(x, "jitter", 4, torch.Generator().manual_seed(7))
     assert torch.equal(a, b)
+
+
+def counts(seed=0):
+    g = torch.Generator().manual_seed(seed)
+    return torch.poisson(torch.full((4, 20, 50), 0.5), generator=g)
+
+
+def test_count_deletion_thins_each_spike():
+    x = counts()
+    y = corrupt(x, "deletion", 0.25, torch.Generator().manual_seed(1), counts=True)
+    assert (y <= x).all() and torch.equal(y, y.round())
+    assert 0.7 < y.sum() / x.sum() < 0.8
+
+
+def test_count_insertion_adds_about_q_times_the_count():
+    x = counts()
+    y = corrupt(x, "insertion", 0.5, torch.Generator().manual_seed(1), counts=True)
+    assert (y >= x).all()
+    assert 0.4 < (y.sum() - x.sum()) / x.sum() < 0.6           # additive, no collisions lost
+
+
+def test_count_jitter_keeps_every_spike_in_its_channel():
+    x = torch.zeros(1, 20, 3); x[0, 10, 1] = 3.0
+    y = corrupt(x, "jitter", 2, torch.Generator().manual_seed(0), counts=True)
+    assert y.sum() == 3 and y[0, :, 1].sum() == 3
+    assert y[0, :8, 1].sum() == 0 and y[0, 13:, 1].sum() == 0  # within +-2 bins
