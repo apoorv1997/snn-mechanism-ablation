@@ -84,6 +84,15 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    heavy spike insertion and +3.5 under 40 ms jitter (exploratory; pre-registered re-test in the strong
    factorial).
 
+18. **Strong factorial (pre-registered, seeds 71-80; A10.22): each mechanism has its own role on a strong
+   network.** Dendrites (M2): efficiency, -0.92M ops main effect (-12%) at equal accuracy (+0.29, n.s.).
+   Neuromodulation (M1): robustness, M1+M2 beats M2 by +4.6 under 0.5x spike insertion (10/10, Holm p
+   0.003) and +3.8 under 40 ms jitter (8/10, Holm p 0.018); the shuffled-weight placebo does not (M1+M2 -
+   M1P+M2 +5.0, 10/10, Holm p 0.003), so the surprise signal itself is what helps, unlike M1's old ops
+   saving (A10.10). M1 alone also helps under insertion (+3.2, 9/10, secondary). Astrocyte gate (M3):
+   null again (TOST Holm p < 0.001, 90% CI [-0.38, +0.23]). Not confirmed: M2 helping under 50% deletion
+   (+1.7, Holm p 0.09).
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -926,6 +935,49 @@ slightly behind under heavy insertion. (3) New: neuromodulation makes the dendri
 to added spikes (+4.1 at 0.5x) and large timing jitter (+3.5 at +-40 ms), where on clean input it does
 nothing. Found after the fact, so it is confirmed on fresh seeds in the strong factorial (Part B).
 
+### A10.22 Strong-baseline factorial, seeds 71-80 (pre-registered) -> F1-F4 CONFIRMED, F5 not
+
+All 8 cells + M1P+M2, strong settings for every arm, 40 epochs, final-epoch weights; robustness with the
+count corruptions. `python scripts/analyze_phases.py fstrong`. Test accuracy (%), 10 seeds:
+
+| arm | clean | unseen spk | ops | best-val ckpt | insert 0.5x | jitter 40 ms | delete 50% |
+|---|---|---|---|---|---|---|---|
+| base | 90.44 | 89.00 | 7.774M | 90.47 | 85.4 | 70.2 | 70.5 |
+| M1 | 91.34 | 90.08 | 7.339M | 91.45 | 88.6 | 72.6 | 66.7 |
+| M3 | 90.37 | 88.94 | 7.744M | 90.30 | 85.6 | 71.1 | 66.2 |
+| M1+M3 | 91.21 | 89.84 | 7.375M | 91.72 | 88.5 | 71.6 | 65.4 |
+| M2 | 90.78 | 89.43 | 6.647M | 91.26 | 82.0 | 71.5 | 72.2 |
+| M1+M2 | 91.54 | 90.24 | 6.645M | 91.64 | 86.6 | 75.3 | 73.1 |
+| M2+M3 | 90.70 | 89.33 | 6.683M | 91.27 | 82.9 | 72.4 | 73.6 |
+| M1+M2+M3 | 91.52 | 90.26 | 6.587M | 91.73 | 87.2 | 75.2 | 71.7 |
+| M1P+M2 | 90.88 | 89.63 | 6.657M | 91.04 | 81.7 | 72.6 | 72.8 |
+
+Pre-registered (Holm over five):
+
+| test | mean | t95 | p | Holm p | wins |
+|---|---|---|---|---|---|
+| F1 M3 main effect = 0 within +-1.5 (TOST) | -0.08 | [-0.46, +0.30] | <0.0001 | <0.0001 | 6/10 |
+| F2 M1+M2 - M2, insert 0.5x | +4.62 | [+2.49, +6.76] | 0.0008 | 0.0034 | 10/10 |
+| F3 M1+M2 - M2, jitter 40 ms | +3.76 | [+1.20, +6.33] | 0.0089 | 0.0178 | 8/10 |
+| F4 M1+M2 - M1P+M2, insert 0.5x | +4.95 | [+2.66, +7.24] | 0.0008 | 0.0034 | 10/10 |
+| F5 M2 - base, delete 50% | +1.68 | [-0.33, +3.69] | 0.0919 | 0.0919 | 7/10 |
+
+Secondary (descriptive): M1P+M2 - M2 under insertion -0.33 (n.s.), under jitter +1.15 (n.s.); M1+M2 -
+M1P+M2 under jitter +2.61 (n.s.). M1 - base: +3.21 under insertion (9/10, p 0.0005), +2.45 under jitter
+(n.s.), so the robustness does not need dendrites. Clean: M2 - base +0.34 (n.s., replicates C5's
+equivalence), M1+M2 - M2 +0.76 (n.s.), best-val M1+M2 - M2 +0.38 (n.s.).
+Factorial, final epoch, Holm over 7: accuracy M1 +0.83 (Holm p 0.10), M2 +0.29, M3 -0.08, all
+interactions within +-0.12; unseen speakers M1 +0.93 (Holm p 0.14), rest null. Ops: M2 -0.92M (Holm p
+<0.0001), M1 -0.23M (Holm p 0.008), M1 x M2 +0.35M (Holm p 0.004): M1 cuts ops only without dendrites
+(base 7.77M -> M1 7.34M, -5.6%; M2 6.647M -> M1+M2 6.645M). M3 nothing on any metric.
+Descriptive, not tested: M1 and M3 arms without dendrites score 4-5 points below base at 50% deletion.
+
+Reading: on a competitive spiking network the three mechanisms separate cleanly: dendrites buy
+efficiency, the neuromodulatory surprise signal buys robustness to noisy input (a real effect of the
+signal, not of reweighting), and the astrocyte gate does nothing. On the weak network (A10.9-A10.20) the
+story was dendrites = accuracy, neuromodulation = efficiency via reweighting; both of those were
+properties of the weak baseline.
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1689,3 +1741,10 @@ Secondary (descriptive): full factorial table (accuracy, unseen speakers, ops; H
 under insertion 0.5x and jitter 40 ms (does the robustness need dendrites?), every corruption level,
 M2 - base clean (replicates confirmation 5's S2), best-val checkpoint numbers.
 Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.
+
+## 2026-11-30: strong factorial result -> F1-F4 confirmed, F5 not
+
+90/90 runs and 90/90 robustness files, no errors. F1 (M3 null, TOST) Holm p <0.0001; F2 (M1+M2 - M2,
+insert 0.5x) +4.62, Holm p 0.003, 10/10; F3 (jitter 40 ms) +3.76, Holm p 0.018, 8/10; F4 (vs placebo,
+insert 0.5x) +4.95, Holm p 0.003, 10/10; F5 (M2 - base, delete 50%) +1.68, Holm p 0.09, not confirmed.
+Tables in A10.22; headline in A2 item 18. Analysis: `scripts/analyze_phases.py fstrong`.

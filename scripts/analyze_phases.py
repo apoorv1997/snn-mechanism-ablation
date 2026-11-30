@@ -1,6 +1,6 @@
 """Analyses for the strengthening phases (Part A, A10.11 onwards in notes.md).
 
-    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|energy|generality|m3tau|h3
+    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|fstrong|energy|generality|m3tau|h3
 
 Each command reads one results folder written by snnablate.tune (or snnablate.continual) and prints
 markdown tables. Arms are identified by (variant, setting index) from the folder layout
@@ -166,6 +166,62 @@ def robustness5():
                   f"| {(d > 0).sum()}/{len(d)} | {e.mean():+.2f} | [{elo:+.2f}, {ehi:+.2f}] |")
 
 
+def fstrong():
+    """Strong-baseline factorial: pre-registered F1-F5 (notes.md Part B, 2026-11-29)."""
+    from snnablate.analyze import per_seed_effects
+    A = arms("results/factorial_strong", "configs/factorial_strong.yaml")
+    runs = [r for rs in A.values() for r in rs.values()]
+    rob = {}
+    for p in Path("results/factorial_strong").rglob("robustness/*.json"):
+        r = json.loads(p.read_text())
+        rob.setdefault(r["variant"], {})[r["seed"]] = r
+
+    def rdiff(a, b, kind, level):
+        seeds = sorted(set(rob[a]) & set(rob[b]))
+        return np.array([rob[a][s][kind][level]["acc"] - rob[b][s][kind][level]["acc"] for s in seeds]) * 100
+
+    print("| arm | test | unseen spk | ops | best-val ckpt | insert 0.5x | jitter 40 ms | delete 50% |\n"
+          "|---|---|---|---|---|---|---|---|")
+    for (v, _), r in A.items():
+        cell = lambda k, l: np.mean([x[k][l]["acc"] for x in rob[v].values()]) * 100
+        print(f"| {v} | {mean(r):.2f} | {mean(r, 'acc_unseen_speakers'):.2f} | {mean(r, 'eff_synaptic_ops', 1e-6):.3f}M "
+              f"| {mean(r, key='test'):.2f} | {cell('insertion', '0.5'):.1f} | {cell('jitter', '10'):.1f} "
+              f"| {cell('deletion', '0.5'):.1f} |")
+
+    pe = per_seed_effects(runs, "acc", split="test_last")
+    m3 = np.array([pe[s][("m3",)] for s in sorted(pe)]) * 100
+    f = {"F1 M3 main effect = 0 within +-1.5 (TOST)": (m3, tost(m3, MARGIN)),
+         "F2 M1+M2 - M2, insert 0.5x": (rdiff("M1+M2", "M2", "insertion", "0.5"), None),
+         "F3 M1+M2 - M2, jitter 40 ms": (rdiff("M1+M2", "M2", "jitter", "10"), None),
+         "F4 M1+M2 - M1P+M2, insert 0.5x": (rdiff("M1+M2", "M1P+M2", "insertion", "0.5"), None),
+         "F5 M2 - base, delete 50%": (rdiff("M2", "base", "deletion", "0.5"), None)}
+    ps = [p if p is not None else stats.ttest_1samp(d, 0).pvalue for d, p in f.values()]
+    print("\n| pre-registered test | mean | t95 | p | Holm p | wins |\n|---|---|---|---|---|---|")
+    for (name, (d, _)), p, q in zip(f.items(), ps, holm(ps)):
+        lo, hi = t_ci(d)
+        print(f"| {name} | {d.mean():+.2f} | [{lo:+.2f}, {hi:+.2f}] | {p:.4f} | {q:.4f} | {(d > 0).sum()}/{len(d)} |")
+    lo, hi = stats.t.interval(0.90, len(m3) - 1, loc=m3.mean(), scale=stats.sem(m3))
+    print(f"F1 90% CI [{lo:+.2f}, {hi:+.2f}]")
+
+    print("\nSecondary")
+    for d, name in ((rdiff("M1P+M2", "M2", "insertion", "0.5"), "M1P+M2 - M2, insert 0.5x"),
+                    (rdiff("M1P+M2", "M2", "jitter", "10"), "M1P+M2 - M2, jitter 40 ms"),
+                    (rdiff("M1+M2", "M1P+M2", "jitter", "10"), "M1+M2 - M1P+M2, jitter 40 ms"),
+                    (rdiff("M1", "base", "insertion", "0.5"), "M1 - base, insert 0.5x"),
+                    (rdiff("M1", "base", "jitter", "10"), "M1 - base, jitter 40 ms"),
+                    (diff(A[("M2", 0)], A[("base", 0)]), "M2 - base clean"),
+                    (diff(A[("M2", 0)], A[("base", 0)], "eff_synaptic_ops", 1e-6), "M2 - base ops, M"),
+                    (diff(A[("M1+M2", 0)], A[("M2", 0)]), "M1+M2 - M2 clean"),
+                    (diff(A[("M1+M2", 0)], A[("M2", 0)], key="test"), "M1+M2 - M2 best-val ckpt")):
+        print(line(name, d))
+    for metric, scale, unit in (("acc", 100, "points"), ("acc_unseen_speakers", 100, "points"),
+                                ("eff_synaptic_ops", 1e-6, "M ops")):
+        print(f"\nFactorial, {metric} ({unit}; final epoch; Holm over 7)\n\n| effect | estimate | t95 | p (Holm) |\n|---|---|---|---|")
+        for r in factorial_table(runs, metric, split="test_last"):
+            print(f"| {r['effect']} | {r['estimate'] * scale:+.2f} | [{r['ci95_t'][0] * scale:+.2f}, "
+                  f"{r['ci95_t'][1] * scale:+.2f}] | {r['p_holm']:.4f} |")
+
+
 def energy():
     A = arms("results/energy_tradeoff", "configs/energy_tradeoff.yaml")
     spec = yaml.safe_load(Path("configs/energy_tradeoff.yaml").read_text())["search"]
@@ -222,5 +278,5 @@ def h3():
 
 
 if __name__ == "__main__":
-    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "energy": energy,
+    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "fstrong": fstrong, "energy": energy,
      "generality": generality, "m3tau": m3tau, "h3": h3}[sys.argv[1]]()
