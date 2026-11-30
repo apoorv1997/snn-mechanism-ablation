@@ -1,6 +1,6 @@
 """Analyses for the strengthening phases (Part A, A10.11 onwards in notes.md).
 
-    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|energy|generality|m3tau|h3
+    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|energy|generality|m3tau|h3
 
 Each command reads one results folder written by snnablate.tune (or snnablate.continual) and prints
 markdown tables. Arms are identified by (variant, setting index) from the folder layout
@@ -146,6 +146,26 @@ def robustness():
             print(f"| {lv} | {cells} | {d.mean():+.2f} | [{lo:+.2f}, {hi:+.2f}] | {stats.ttest_1samp(d, 0).pvalue:.4f} |")
 
 
+def robustness5():
+    res = {}
+    for p in Path("results/confirm5").rglob("robustness/*.json"):
+        r = json.loads(p.read_text())
+        res.setdefault(r["variant"], {})[r["seed"]] = r
+    names = ("base", "M2", "M1+M2")
+    for kind in ("deletion", "insertion", "jitter"):
+        print(f"\n{kind}\n\n| level | " + " | ".join(names) + " | M2 - base | t95 | p | M2 wins | M1+M2 - M2 | t95 |"
+              "\n|---|---|---|---|---|---|---|---|---|---|")
+        for lv in ["clean"] + list(next(iter(res["base"].values()))[kind]):
+            accs = {a: {s: (r["clean"] if lv == "clean" else r[kind][lv])["acc"] for s, r in res[a].items()} for a in names}
+            seeds = sorted(set.intersection(*(set(a) for a in accs.values())))
+            d = np.array([accs["M2"][s] - accs["base"][s] for s in seeds]) * 100
+            e = np.array([accs["M1+M2"][s] - accs["M2"][s] for s in seeds]) * 100
+            (lo, hi), (elo, ehi) = t_ci(d), t_ci(e)
+            cells = " | ".join(f"{np.mean([accs[a][s] for s in seeds]) * 100:.1f}" for a in names)
+            print(f"| {lv} | {cells} | {d.mean():+.2f} | [{lo:+.2f}, {hi:+.2f}] | {stats.ttest_1samp(d, 0).pvalue:.4f} "
+                  f"| {(d > 0).sum()}/{len(d)} | {e.mean():+.2f} | [{elo:+.2f}, {ehi:+.2f}] |")
+
+
 def energy():
     A = arms("results/energy_tradeoff", "configs/energy_tradeoff.yaml")
     spec = yaml.safe_load(Path("configs/energy_tradeoff.yaml").read_text())["search"]
@@ -202,5 +222,5 @@ def h3():
 
 
 if __name__ == "__main__":
-    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "energy": energy,
+    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "energy": energy,
      "generality": generality, "m3tau": m3tau, "h3": h3}[sys.argv[1]]()

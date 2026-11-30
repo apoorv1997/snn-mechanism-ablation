@@ -1,0 +1,25 @@
+# Strong-baseline factorial (pre-registered 2026-11-29, notes.md Part B): all 8 cells + the M1 placebo
+# with dendrites, on the adaptive-LIF baseline. Fresh seeds 71-80, final-epoch weights, models saved
+# for the robustness tests. Every arm uses the strong baseline's settings; M2 at saturation 4.0.
+# Run with: python -m snnablate.tune --tune configs/factorial_strong.yaml --out results/factorial_strong --workers 4
+seeds: [71, 72, 73, 74, 75, 76, 77, 78, 79, 80]
+epochs: 40
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true}
+  M1:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true}
+  M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true}
+  M1+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true}
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
+  M1+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
+  M2+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
+  M1+M2+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
+  M1P+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}

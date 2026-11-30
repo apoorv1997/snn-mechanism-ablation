@@ -79,6 +79,11 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    (plain LIF, 72%) baseline. Best-val checkpoints again flatter M1+M2 (+0.79 over M2) where the final
    epoch shows +0.20, the same artifact as item 5.
 
+17. **Robustness on the strong network (A10.21, descriptive)**: the dendrites' fragility (item 9) is gone;
+   M2 matches base under deletion and jitter. Neuromodulation on top of dendrites adds +4.1 points under
+   heavy spike insertion and +3.5 under 40 ms jitter (exploratory; pre-registered re-test in the strong
+   factorial).
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -893,8 +898,33 @@ Secondary (descriptive): M2 - base ops -1.15M (-14.8%, 0/12 seeds where M2 costs
 spikes); M1+M2 - base accuracy +0.52 (t95 [-0.04, +1.08], p 0.067); M1+M2 - M2 accuracy +0.20 (n.s.);
 M2 - base on unseen speakers +0.49 (n.s., 9/12). Best-val checkpoints: M2 - base +0.54 (p 0.034), M1+M2
 - M2 +0.79 (p 0.006, 10/12): again the best-val protocol manufactures an M1 benefit the final epoch does
-not show (compare A10.8). Robustness of the saved models: not yet run (the corruption code assumes
-binary input and needs adapting to counts).
+not show (compare A10.8).
+
+Robustness of the 36 saved models (secondary, descriptive; method in Part B; `python
+scripts/analyze_phases.py robustness5`). Test accuracy (%), 12 seeds; Holm over the 13 corrupted levels
+per comparison:
+
+| corruption | base | M2 | M1+M2 | M2 - base | M2 wins | M1+M2 - M2 (t95) | Holm p (M1+M2 - M2) |
+|---|---|---|---|---|---|---|---|
+| clean | 90.2 | 90.5 | 90.7 | +0.32 | 8/12 | +0.20 | - |
+| delete 10% | 89.2 | 89.8 | 90.1 | +0.63 | 8/12 | +0.28 | n.s. |
+| delete 25% | 85.9 | 87.1 | 87.7 | +1.16 | 7/12 | +0.63 | n.s. |
+| delete 50% | 70.3 | 73.4 | 73.7 | +3.17 (Holm p 0.046) | 10/12 | +0.22 | n.s. |
+| insert 0.1x | 90.3 | 90.7 | 90.9 | +0.44 | 8/12 | +0.24 | n.s. |
+| insert 0.25x | 89.1 | 88.8 | 90.7 | -0.24 | 4/12 | +1.86 [+0.77, +2.95] | 0.031 |
+| insert 0.5x | 83.8 | 81.6 | 85.7 | -2.22 (p 0.052) | 2/12 | +4.10 [+2.43, +5.77] | 0.002 |
+| jitter +-4 ms | 90.5 | 91.1 | 91.0 | +0.54 | 7/12 | -0.07 | n.s. |
+| jitter +-8 ms | 90.3 | 90.5 | 90.9 | +0.18 | 6/12 | +0.40 | n.s. |
+| jitter +-12 ms | 89.4 | 90.1 | 90.5 | +0.68 | 9/12 | +0.45 | n.s. |
+| jitter +-20 ms | 86.2 | 86.4 | 88.4 | +0.27 | 6/12 | +1.96 [+0.65, +3.27] | 0.064 |
+| jitter +-40 ms | 71.9 | 71.9 | 75.4 | -0.01 | 5/12 | +3.52 [+1.11, +5.93] | 0.066 |
+
+Reading: (1) The strong network is far more robust than the weak one (delete 25%: base 85.9 vs 67.8 in
+A10.14; insert 0.25x: 89.1 vs 14.5). (2) The dendrites' fragility (A10.14, 0/12 seeds) does not
+reappear: M2 is level with base under deletion and jitter and slightly ahead at 50% deletion; it is
+slightly behind under heavy insertion. (3) New: neuromodulation makes the dendritic network more robust
+to added spikes (+4.1 at 0.5x) and large timing jitter (+3.5 at +-40 ms), where on clean input it does
+nothing. Found after the fact, so it is confirmed on fresh seeds in the strong factorial (Part B).
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -1625,3 +1655,37 @@ reproduce test_last exactly (checked on M2 s59). Comparisons: M2 - base and M1+M
 paired by seed. Phase 3's jitter was in 10 ms bins (+-1/2/4 = 10/20/40 ms), so only the 20 and 40 ms
 levels match by maximum shift; deletion and insertion levels match directly. Count input already sums
 5 neighbouring channels, so a 10% deletion here removes 10% of the same raw spikes as before.
+
+## 2026-11-29: robustness of the confirmation 5 models -> no dendritic fragility; M1 adds noise robustness
+
+36/36 scored, clean scores reproduce test_last. Table in A10.21. M2 - base: level under deletion and
+jitter (+3.17 at 50% deletion, Holm p 0.046 over 13 levels), -2.22 at 0.5x insertion (n.s.). M1+M2 - M2:
++1.86 / +4.10 at 0.25x / 0.5x insertion (Holm p 0.031 / 0.002), +1.96 / +3.52 at +-20 / +-40 ms jitter
+(Holm p 0.064 / 0.066). Exploratory: levels and comparisons were chosen after seeing the data.
+
+Decision on Step 2 (the factorial on the strong baseline): needed. Reasons: (a) on the strong network
+only 3 of the 8 cells exist, so M1 alone and M3 are untested there; (b) the M1 robustness effect above
+was found after the fact and needs fresh seeds; (c) only a placebo arm can say whether it comes from
+the surprise signal or from reweighting alone (as M1's cost saving did, A10.10).
+
+## 2026-11-29: pre-registration of the strong factorial (written and pushed before any run)
+
+configs/factorial_strong.yaml: fresh seeds 71-80 (10), strong baseline settings for every arm (lr 0.01;
+M2 saturation 4.0), 40 epochs, final-epoch weights, models saved. Arms: the 8 factorial cells + M1P+M2
+(shuffled surprise weights with dendrites). Robustness scored with the count corruptions above.
+Primary metric: test accuracy of the final-epoch weights. Pre-registered tests (alpha 0.05, Holm over five):
+- F1: M3 main effect on clean accuracy equivalent to zero within +-1.5 points (TOST on the per-seed
+  factorial effect, the 2x "difference" convention used throughout).
+- F2: M1+M2 - M2 accuracy under 0.5x spike insertion != 0 (paired two-sided t).
+- F3: M1+M2 - M2 accuracy under +-40 ms jitter (10 bins) != 0 (paired two-sided t).
+- F4: M1+M2 - M1P+M2 accuracy under 0.5x spike insertion != 0 (paired two-sided t): surprise signal
+  vs reweighting alone.
+- F5: M2 - base accuracy under 50% spike deletion != 0 (paired two-sided t).
+Reading: F2 and F3 -> neuromodulation's role on a strong network is robustness to noisy input. F4
+significant -> the surprise signal matters; not significant -> reweighting alone may explain it (then
+report M1P+M2 - M2 too). F5 -> dendrites help under heavy spike loss. F1 -> M3 null on the strong
+network as on the weak one.
+Secondary (descriptive): full factorial table (accuracy, unseen speakers, ops; Holm over 7), M1 - base
+under insertion 0.5x and jitter 40 ms (does the robustness need dendrites?), every corruption level,
+M2 - base clean (replicates confirmation 5's S2), best-val checkpoint numbers.
+Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.
