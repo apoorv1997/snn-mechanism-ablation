@@ -1538,3 +1538,26 @@ Strong baseline: adLIF, 256 neurons, 140 pooled spike counts in 4 ms bins (300 s
 256, dropout 0.15, grad clip 1.5, no recurrent cap, li_softmax readout skipping 10 steps, 40 epochs.
 ~90.6% test (info) vs 71.8% for the original baseline; published: tuned LIF 90.27, SE-adLIF* 93.18.
 Next: re-tune M2's saturation on this network (configs/strong_m2.yaml), same budget and rule.
+
+## 2026-11-29: M2 re-tune on the strong baseline; pre-registration of confirmation 5 (pushed before any run)
+
+M2 saturation on the strong network (configs/strong_m2.yaml, seeds 101-102, 40 epochs, val last-5;
+test for information): s 0.5 84.2 / 90.1; s 1.0 82.9 / 88.6; s 2.0 84.1 / 89.6; **s 4.0 85.4 / 91.9
+(chosen)**; strong base 85.9 / 90.6. Ops: M2 5.85-6.80M vs base 7.75M. More linear is better; no M2
+setting beats the base on validation (2 seeds, not a test).
+
+Confirmation 5 (configs/confirm5.yaml): fresh seeds 59-70 (12), strong baseline settings, 40 epochs,
+final-epoch weights, models saved. Arms: B = strong base; M2 = + dendrites (saturation 4.0);
+M12 = + dendrites + neuromodulation (saturation 4.0).
+Primary metric: final-epoch test accuracy (test_last.acc); ops = test_last.eff_synaptic_ops.
+Pre-registered tests (alpha 0.05, Holm over the three):
+- S1: M2 - B accuracy != 0 (paired two-sided t).
+- S2: M2 and B equivalent in accuracy within +-1.5 points (TOST, paired).
+- S3: M12 - M2 synaptic ops != 0 (paired two-sided t).
+Reading: S1 significant and positive -> the dendrites' gain survives a competitive baseline. S2
+significant -> the gain vanishes (within +-1.5) on a competitive baseline, i.e. it compensated for a
+weak one. Neither -> inconclusive (report the 95% and 90% intervals). S3 -> does neuromodulation still
+lower cost on this network.
+Secondary (descriptive): M12 - B and M12 - M2 accuracy; unseen-speaker accuracy; M2 - B ops; best-val
+checkpoint numbers; robustness of the saved models (deleted / added / jittered spikes).
+Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.

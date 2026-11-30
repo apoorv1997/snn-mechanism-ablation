@@ -1,0 +1,12 @@
+# Confirmation 5 (pre-registered 2026-11-29, notes.md Part B): do the dendrites still help on the strong
+# (adaptive-LIF, ~90%) baseline? Fresh seeds 59-70, final-epoch weights, models saved.
+# Run with: python -m snnablate.tune --tune configs/confirm5.yaml --out results/confirm5 --workers 4
+seeds: [59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70]
+epochs: 40
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true}
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
+  M1+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, save_model: true, m2_saturation: 4.0}
