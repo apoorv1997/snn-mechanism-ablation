@@ -1768,3 +1768,20 @@ control by at least 0.5 points. Adopted changes are then combined and checked ag
 validation; two layers is screened next. Test numbers are information only. The final network's
 mechanism results are re-tested on fresh seeds with a pre-registration (the strong-baseline findings
 would otherwise rest on the 90.4% network only).
+
+## 2026-11-30: screen 1 result; screen 2 plan (written before the runs)
+
+Screen 1 (val last-5 / final-epoch test, info; seeds 101-102): control 85.9 / 90.6; c 0.1 84.9 / 90.0;
+cosine 85.7 / 90.7; shift +-1 85.9 / 91.5; **shift +-2 87.4 / 91.0 (adopted, +1.5 val)**; cosine over
+120 epochs 85.2 / 90.2. Longer training does not help: validation plateaus by epoch 30-40 and train
+accuracy is 99.8%, so the gap is generalisation to new speakers, not optimisation.
+`python scripts/screen_table.py configs/acc_screen.yaml results/acc_screen`.
+
+Two more differences from the reference code found (models/pl_module.py, datasets/utils/pad_tensors.py):
+(1) it sums the per-step softmax only over the steps that hold data (recordings are padded per batch to
+at least 250 steps = 1 s), while we average over all 300 steps (1.2 s), trailing silence included;
+(2) its loss is cross-entropy with the summed probabilities as logits, not the log of the mean
+probability we use. New options (defaults bit-identical, checked): readout_valid_only (steps up to the
+last input spike, at least readout_min_s = 1.0 s) and readout_loss = sum.
+Screen 2 (configs/acc_screen2.yaml, all with shift +-2): valid steps only; sum loss; both; shift +-3;
+80 epochs. Same rule: adopt at >= +0.5 val over the shift +-2 control (87.4).

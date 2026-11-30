@@ -103,6 +103,8 @@ class SNN(nn.Module):
             self.lif = snn.Leaky(beta=cfg.beta, spike_grad=surrogate.atan())
         self.gamma = float(torch.exp(torch.tensor(-cfg.dt_ms / cfg.tau_out_ms)))  # li_softmax readout decay
         self.skip = cfg.readout_skip_steps
+        self.readout_loss, self.valid_only = cfg.readout_loss, cfg.readout_valid_only
+        self.min_steps = int(round(cfg.readout_min_s * 1000 / cfg.dt_ms))
         self.beta, self.readout = cfg.beta, cfg.readout
         self.dropout = nn.Dropout(cfg.dropout) if cfg.dropout > 0 else None
         self.m2, self.sat = cfg.m2, cfg.m2_saturation
@@ -131,6 +133,12 @@ class SNN(nn.Module):
             w_adapt = torch.zeros(b, h, device=x.device)
             alpha, beta = self.adlif.decays()
         hidden_spikes = torch.zeros(b, h, device=x.device)
+        if self.valid_only:  # steps that count: up to each recording's last input spike, at least min_steps
+            active = x.detach().sum(2) > 0
+            last = torch.where(active.any(1), t_steps - active.flip(1).float().argmax(1), torch.zeros(b, dtype=torch.long))
+            length = last.clamp(min=min(self.min_steps, t_steps))
+        else:
+            length = torch.full((b,), t_steps, device=x.device)
         spike_sum = torch.zeros((), device=x.device)  # keeps its gradient, for the SR penalty
         for t in range(t_steps):
             cur = self.input_current(x[:, t], w_lin, w_sat) + self.fc_rec(spk)
@@ -145,13 +153,16 @@ class SNN(nn.Module):
             if self.readout == "li_softmax":  # leaky integrator; average its softmax over time
                 out_mem = self.gamma * out_mem + (1 - self.gamma) * self.fc_out(spk)
                 if t >= self.skip:
-                    agg = agg + out_mem.softmax(dim=1)
+                    agg = agg + out_mem.softmax(dim=1) * (t < length).unsqueeze(1)
                 continue
             out_mem = self.beta * out_mem + self.fc_out(spk)
             agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
         if self.readout == "li_softmax":
             # log of the mean class probability: cross-entropy on it is Baronig et al.'s loss
-            logits = torch.log(agg / (t_steps - self.skip) + 1e-12)
+            if self.readout_loss == "sum":
+                logits = agg
+            else:
+                logits = torch.log(agg / (length - self.skip).clamp(min=1).unsqueeze(1) + 1e-12)
         else:
             logits = agg if self.readout == "max" else agg / t_steps
         stats = {

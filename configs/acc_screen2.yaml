@@ -1,0 +1,13 @@
+# Accuracy push, screen 2 (2026-11-30): on top of the adopted channel shift (+-2), the reference
+# readout (valid steps only; summed-probability loss) and more augmentation / training.
+# Control = acc_screen setting 4 (same code path, bit-identical). Chosen on validation; test for information.
+# Run with: python -m snnablate.tune --tune configs/acc_screen2.yaml --out results/acc_screen2 --workers 4
+seeds: [101, 102]
+epochs: 40
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 2, readout_valid_only: true}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 2, readout_loss: sum}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 2, readout_valid_only: true, readout_loss: sum}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 3}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 2, epochs: 80}

@@ -115,3 +115,24 @@ def test_adlif_works_with_dendrites():
     m = SNN(adlif_cfg(m2=True))
     x = (torch.rand(2, 6, 700) < 0.2).float()
     assert torch.isfinite(m(x)[0]).all()
+
+
+def test_valid_only_readout_ignores_trailing_silence():
+    import torch
+    from snnablate.config import load_config
+    from snnablate.model import SNN
+    over = ["neuron=adlif", "readout=li_softmax", "input_pool=5", "dt_ms=4.0", "readout_min_s=0.004", "seed=3"]
+    torch.manual_seed(0)
+    x = torch.zeros(2, 20, 140); x[:, :6, :30] = 1.0
+    torch.manual_seed(1); short = SNN(load_config("configs/base.yaml", "base", over))(x[:, :6])[0]
+    torch.manual_seed(1); full = SNN(load_config("configs/base.yaml", "base", over + ["readout_valid_only=true"]))(x)[0]
+    assert torch.allclose(short, full, atol=1e-6)
+
+
+def test_sum_readout_returns_summed_probabilities():
+    import torch
+    from snnablate.config import load_config
+    from snnablate.model import SNN
+    over = ["neuron=adlif", "readout=li_softmax", "input_pool=5", "dt_ms=4.0", "readout_loss=sum", "readout_skip_steps=2"]
+    logits = SNN(load_config("configs/base.yaml", "base", over))(torch.rand(3, 12, 140).round())[0]
+    assert torch.allclose(logits.sum(1), torch.full((3,), 10.0))

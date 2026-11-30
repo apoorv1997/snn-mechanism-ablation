@@ -31,6 +31,11 @@ class Config:
     tau_out_ms: float = 60.0   # li_softmax readout time constant
     adlif_q: float = 120.0     # adlif: a = q * a_hat (a_hat in [0, 1]), b = q * b_hat (b_hat in [0, 2])
     readout_skip_steps: int = 0  # li_softmax: ignore the readout's first steps (it has seen too little yet)
+    readout_loss: str = "log_mean"  # li_softmax only: log_mean = log of the mean probability; sum = sum of
+                                    # per-step probabilities used as logits (Baronig et al.'s loss)
+    readout_valid_only: bool = False  # li_softmax only: count only steps up to the recording's last input
+                                      # spike (at least readout_min_s), not the trailing silence
+    readout_min_s: float = 1.0
     rec_init_scale: float = 1.0
     rec_max_gain: float = 0.0  # cap on the recurrent weights' singular values; 0 = no cap
     # training
