@@ -67,3 +67,24 @@ def test_grid_plan_skips_finished_runs(tmp_path):
 def test_grid_plan_runs_only_listed_variants(tmp_path):
     variants, todo = plan([6, 7], placebos=False, out=tmp_path, variants=["base", "M1P+M2"])
     assert variants == ["base", "M1P+M2"] and len(todo) == 4
+
+
+def test_shift_channels_moves_whole_recordings():
+    import torch
+    from snnablate.train import shift_channels
+    x = torch.zeros(64, 5, 10); x[:, :, 4] = 1.0
+    y = shift_channels(x, 2, torch.Generator().manual_seed(0))
+    pos = y[:, 0].argmax(1)
+    assert torch.equal(y.sum(dim=(1, 2)), x.sum(dim=(1, 2)))  # nothing lost away from the edges
+    assert set(pos.tolist()) == {2, 3, 4, 5, 6}                 # every shift in [-2, 2] occurs
+    assert torch.equal(y[:, 1:], y[:, :1].expand(-1, 4, -1))    # same shift at every time step
+
+
+def test_surrogate_scale_scales_the_gradient():
+    import torch
+    from snnablate.model import SlayerSpike
+    v = torch.tensor([0.1, -0.3], requires_grad=True)
+    SlayerSpike.apply(v, 0.4).sum().backward()
+    g4 = v.grad.clone(); v.grad = None
+    SlayerSpike.apply(v, 0.1).sum().backward()
+    assert torch.allclose(v.grad * 4, g4)

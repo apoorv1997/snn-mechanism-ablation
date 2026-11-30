@@ -24,6 +24,19 @@ from .metrics import evaluate, footprint_bytes
 from .model import SNN
 
 
+def shift_channels(x: torch.Tensor, k: int, gen: torch.Generator) -> torch.Tensor:
+    """Move each recording up or down the channel (frequency) axis by a random 0..k channels; the
+    channels that fall off one edge are lost and the other edge is filled with silence."""
+    out = torch.zeros_like(x)
+    c = x.shape[2]
+    for i, d in enumerate(torch.randint(-k, k + 1, (x.shape[0],), generator=gen).tolist()):
+        if d >= 0:
+            out[i, :, d:] = x[i, :, :c - d]
+        else:
+            out[i, :, :d] = x[i, :, -d:]
+    return out
+
+
 def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
     torch.manual_seed(cfg.seed)
     rng = np.random.default_rng(cfg.seed)                      # data order: part of the paired seed
@@ -38,11 +51,15 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
     else:
         opt = torch.optim.Adam(groups, lr=cfg.lr)
     gate = AstroGate(cfg, model, placebo_gen) if cfg.m3 else None
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, cfg.epochs) if cfg.lr_schedule == "cosine" else None
+    aug_gen = torch.Generator().manual_seed(cfg.seed + 20_000)
 
     history, best = [], (-1.0, None, -1)
     for epoch in range(1, cfg.epochs + 1):
         t0, losses, hits, n, norms = time.time(), 0.0, 0, 0, []
         for x, y in batches(train, cfg.batch_size, rng):
+            if cfg.aug_shift:
+                x = shift_channels(x, cfg.aug_shift, aug_gen)
             x, y = x.to(cfg.device), y.to(cfg.device)
             logits, st = model(x)
             per_sample = F.cross_entropy(logits, y, reduction="none")
@@ -68,6 +85,8 @@ def run(cfg, out_dir: str | Path | None = "results/runs", log=print) -> dict:
             losses += loss.item() * len(y)
             hits += (logits.argmax(1) == y).sum().item()
             n += len(y)
+        if sched:
+            sched.step()
         val_acc = evaluate(model, val, device=cfg.device)["acc"]
         history.append({"epoch": epoch, "train_loss": losses / n, "train_acc": hits / n,
                         "val_acc": val_acc, "grad_norm_median": float(np.median(norms)),

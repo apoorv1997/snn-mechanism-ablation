@@ -1748,3 +1748,23 @@ Failed runs are rerun with the same seed; no run is dropped. No other seeds are 
 insert 0.5x) +4.62, Holm p 0.003, 10/10; F3 (jitter 40 ms) +3.76, Holm p 0.018, 8/10; F4 (vs placebo,
 insert 0.5x) +4.95, Holm p 0.003, 10/10; F5 (M2 - base, delete 50%) +1.68, Holm p 0.09, not confirmed.
 Tables in A10.22; headline in A2 item 18. Analysis: `scripts/analyze_phases.py fstrong`.
+
+## 2026-11-30: accuracy push, screen 1 (single layer; rules written before the runs)
+
+Goal: close the gap to Baronig et al. (2025): single layer 93.2% (20% random validation split), two
+layers about 94-95%; our strong base is 90.4% (final epoch). Their code (github.com/IGITUGraz/SE-adlif,
+config/experiment/SHD_SE_adLIF*.yaml) differs from ours in: 300 epochs at a constant lr (their
+ReduceLROnPlateau has patience 9999), surrogate scale c 0.1 in the single-layer model (0.4 in the
+two-layer one), 128 neurons (single) or 2 x 360 (two layers). No augmentation, same clip 1.5, dropout
+0.15, batch 256, lr 0.01, 140 pooled count channels at 4 ms, readout skipping 10 steps.
+
+New options (defaults leave every earlier run bit-identical; checked on one epoch of M1+M2 s71):
+surrogate_c, lr_schedule (cosine to zero over the run), aug_shift (training only: each recording moved
+by a random 0..k pooled channels along the frequency axis, about what a different speaker's voice does).
+Screen (configs/acc_screen.yaml, seeds 101-102, base only): control 40 epochs; c 0.1; cosine; shift +-1;
+shift +-2; cosine over 120 epochs.
+Rule: a change is adopted if its validation score (last-5 mean, averaged over the two seeds) beats the
+control by at least 0.5 points. Adopted changes are then combined and checked against the control on
+validation; two layers is screened next. Test numbers are information only. The final network's
+mechanism results are re-tested on fresh seeds with a pre-registration (the strong-baseline findings
+would otherwise rest on the 90.4% network only).

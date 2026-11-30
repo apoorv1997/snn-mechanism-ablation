@@ -17,18 +17,19 @@ from .data import N_CHANNELS, N_CLASSES
 
 class SlayerSpike(torch.autograd.Function):
     """Heaviside step forward; SLAYER surrogate c * alpha / (2 exp(alpha |v|)) backward."""
-    ALPHA, C = 5.0, 0.4
+    ALPHA = 5.0
 
     @staticmethod
-    def forward(ctx, v):
+    def forward(ctx, v, c):
         ctx.save_for_backward(v)
+        ctx.c = c
         return (v > 0).float()
 
     @staticmethod
     def backward(ctx, grad):
         (v,) = ctx.saved_tensors
-        a, c = SlayerSpike.ALPHA, SlayerSpike.C
-        return grad * c * a / (2 * torch.exp(a * v.abs()))
+        a = SlayerSpike.ALPHA
+        return grad * ctx.c * a / (2 * torch.exp(a * v.abs())), None
 
 
 class AdLIF(nn.Module):
@@ -49,6 +50,7 @@ class AdLIF(nn.Module):
         steps = lambda ms: [t / cfg.dt_ms for t in ms]  # noqa: E731
         self.tau_u_range, self.tau_w_range = steps(cfg.tau_u_ms), steps(cfg.tau_w_ms)
         self.q = cfg.adlif_q
+        self.c = cfg.surrogate_c
         self.theta_u = nn.Parameter(torch.rand(h))
         self.theta_w = nn.Parameter(torch.rand(h))
         self.a_hat = nn.Parameter(torch.rand(h))
@@ -62,7 +64,7 @@ class AdLIF(nn.Module):
 
     def step(self, cur, u, w, alpha, beta):
         u_hat = alpha * u + (1 - alpha) * (cur - w)
-        s = SlayerSpike.apply(u_hat - 1.0)
+        s = SlayerSpike.apply(u_hat - 1.0, self.c)
         u = u_hat * (1 - s.detach())
         w = beta * w + (1 - beta) * (self.q * self.a_hat * u + self.q * self.b_hat * s)
         return s, u, w

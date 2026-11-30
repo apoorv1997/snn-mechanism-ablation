@@ -1,0 +1,13 @@
+# Accuracy push, screen 1 (2026-11-30): single-layer changes to the strong baseline, one at a time.
+# Chosen on validation (last-5 mean over seeds 101-102); test shown for information only.
+# Run with: python -m snnablate.tune --tune configs/acc_screen.yaml --out results/acc_screen --workers 4
+seeds: [101, 102]
+epochs: 40
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, surrogate_c: 0.1}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, lr_schedule: cosine}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 1}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, aug_shift: 2}
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, lr_schedule: cosine, epochs: 120}

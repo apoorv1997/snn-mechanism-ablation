@@ -41,6 +41,9 @@ class Config:
     weight_decay: float = 0.0  # decoupled weight decay (AdamW); 0 = plain Adam
     rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
     grad_clip: float = 0.0     # rescale the gradient when its norm exceeds this (0 = off)
+    lr_schedule: str = "constant"  # constant | cosine (decays to zero over the run, per epoch)
+    aug_shift: int = 0         # training only: shift each recording by up to +-k input channels (0 = off)
+    surrogate_c: float = 0.4   # adLIF surrogate-gradient scale c (SLAYER)
     device: str = "cpu"
     save_model: bool = False   # write the final-epoch weights to <out>/models/<variant>_s<seed>.pt
     seed: int = 0
