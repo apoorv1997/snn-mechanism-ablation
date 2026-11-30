@@ -10,7 +10,8 @@ import numpy as np
 import yaml
 
 spec = yaml.safe_load(Path(sys.argv[1]).read_text())
-base = spec["search"]["base"][0]
+every = [st for settings in spec["search"].values() for st in settings]
+common = {k: v for k, v in every[0].items() if all(st.get(k) == v for st in every)}  # shared by all settings
 print("| setting | val last-5 | test (info) | unseen spk | ops | seeds |\n|---|---|---|---|---|---|")
 for variant, settings in spec["search"].items():
     for i, st in enumerate(settings):
@@ -21,5 +22,5 @@ for variant, settings in spec["search"].items():
         test = np.mean([r["test_last"]["acc"] for r in runs]) * 100
         unseen = np.mean([r["test_last"]["acc_unseen_speakers"] for r in runs]) * 100
         ops = np.mean([r["test_last"]["eff_synaptic_ops"] for r in runs]) / 1e6
-        label = {k: v for k, v in st.items() if base.get(k) != v} or "control"
+        label = {k: v for k, v in st.items() if k not in common} or "control"
         print(f"| {variant} {label} | {val:.1f} | {test:.1f} | {unseen:.1f} | {ops:.2f}M | {len(runs)} |")

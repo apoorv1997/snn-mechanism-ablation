@@ -1785,3 +1785,12 @@ probability we use. New options (defaults bit-identical, checked): readout_valid
 last input spike, at least readout_min_s = 1.0 s) and readout_loss = sum.
 Screen 2 (configs/acc_screen2.yaml, all with shift +-2): valid steps only; sum loss; both; shift +-3;
 80 epochs. Same rule: adopt at >= +0.5 val over the shift +-2 control (87.4).
+
+## 2026-11-30: screen 2 result -> nothing new adopted; recipe = strong base + channel shift +-2
+
+All with shift +-2 (control 87.4 / 91.0; val last-5 / test info, seeds 101-102): valid steps only
+87.7 / 92.0 (+0.3 val, below the +0.5 rule: not adopted); sum loss 82.7 / 90.5 (worse, but ops 3.17M,
+about 40% of the control's 7.5M: much sparser); valid + sum 83.5 / 89.5; shift +-3 86.4 / 91.3; 80
+epochs 87.1 / 91.7. The reference loss does not transfer to our setup. Valid-steps-only is a close
+call (+0.3 val, +1.0 test): within the noise of 2 seeds x 2 validation speakers.
+screen_table.py now labels each setting by what differs across the screen (it mislabelled setting 0).
