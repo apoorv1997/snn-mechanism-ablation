@@ -1,6 +1,6 @@
 """Analyses for the strengthening phases (Part A, A10.11 onwards in notes.md).
 
-    python scripts/analyze_phases.py confirm4|factorial|m2mech|robustness|energy|generality|m3tau|h3
+    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|energy|generality|m3tau|h3
 
 Each command reads one results folder written by snnablate.tune (or snnablate.continual) and prints
 markdown tables. Arms are identified by (variant, setting index) from the folder layout
@@ -69,6 +69,32 @@ def confirm4():
     print(f"\nSecondary: M1+M2 vs M2 accuracy {d.mean():+.2f}, 90% CI [{lo:+.2f}, {hi:+.2f}], TOST p {tost(d, MARGIN):.4f}")
     print(line("base lr 0.0005 - base lr 0.001 (tuning gain)", diff(B5, B10)))
     print(line("M2 - base(lr 0.0005), unseen speakers", diff(M2, B5, "acc_unseen_speakers")))
+
+
+def confirm5():
+    A = arms("results/confirm5", "configs/confirm5.yaml")
+    B, M2, M12 = A[("base", 0)], A[("M2", 0)], A[("M1+M2", 0)]
+    print("| arm | final-epoch test | unseen spk | ops | best-val ckpt test |\n|---|---|---|---|---|")
+    for name, r in (("strong base", B), ("M2", M2), ("M1+M2", M12)):
+        print(f"| {name} | {mean(r):.2f} | {mean(r, 'acc_unseen_speakers'):.2f} | {mean(r, 'eff_synaptic_ops', 1e-6):.3f}M "
+              f"| {mean(r, key='test'):.2f} |")
+    s1, s3 = diff(M2, B), diff(M12, M2, "eff_synaptic_ops", 1e-6)
+    ps = [stats.ttest_1samp(s1, 0).pvalue, tost(s1, MARGIN), stats.ttest_1samp(s3, 0).pvalue]
+    lo90, hi90 = stats.t.interval(0.90, len(s1) - 1, loc=s1.mean(), scale=stats.sem(s1))
+    print("\n| pre-registered test | mean | t95 | p | wins |\n|---|---|---|---|---|")
+    print(line("S1 M2 - base accuracy", s1))
+    print(f"| S2 M2 = base within +-{MARGIN} (TOST) | {s1.mean():+.2f} points | 90% [{lo90:+.2f}, {hi90:+.2f}] | {ps[1]:.4f} | - |")
+    print(line("S3 M1+M2 - M2 ops", s3, "M ops"))
+    print(f"Holm-corrected p: S1 {holm(ps)[0]:.4g}, S2 {holm(ps)[1]:.4g}, S3 {holm(ps)[2]:.4g}")
+    print(f"S3 relative: {s3.mean() / mean(M2, 'eff_synaptic_ops', 1e-6) * 100:+.1f}% of M2 ops")
+    print("\nSecondary\n\n| comparison | mean | t95 | p | wins |\n|---|---|---|---|---|")
+    print(line("M1+M2 - base accuracy", diff(M12, B)))
+    print(line("M1+M2 - M2 accuracy", diff(M12, M2)))
+    print(line("M2 - base, unseen speakers", diff(M2, B, "acc_unseen_speakers")))
+    print(line("M2 - base ops", diff(M2, B, "eff_synaptic_ops", 1e-6), "M ops"))
+    print(line("M1+M2 - base ops", diff(M12, B, "eff_synaptic_ops", 1e-6), "M ops"))
+    print(line("M2 - base, best-val ckpt", diff(M2, B, key="test")))
+    print(line("M1+M2 - M2, best-val ckpt", diff(M12, M2, key="test")))
 
 
 def factorial():
@@ -176,5 +202,5 @@ def h3():
 
 
 if __name__ == "__main__":
-    {"confirm4": confirm4, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "energy": energy,
+    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "energy": energy,
      "generality": generality, "m3tau": m3tau, "h3": h3}[sys.argv[1]]()

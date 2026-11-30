@@ -70,6 +70,15 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
 15. **H3 not supported (A10.20)**: the protecting astrocyte gate does not reduce forgetting on Split SHD
    (forgetting +7 to +10 points vs base, n.s. after correction).
 
+16. **On a strong baseline the dendrites' accuracy gain vanishes; they become an efficiency mechanism
+   (confirmation 5, pre-registered, seeds 59-70; A10.21).** Strong base = adaptive LIF neurons (SE-adLIF,
+   Baronig et al. 2025) on 140 pooled spike counts at 4 ms: 90.2% final-epoch test (old base 71.8).
+   M2 vs base: +0.32 points, equivalent within +-1.5 (TOST Holm p 0.001; 90% CI [-0.16, +0.79]); not
+   different from zero (Holm p 0.51). But M2 cuts synaptic ops by 14.8% at that equal accuracy (12/12).
+   M1's ops saving is gone (M1+M2 - M2 +0.5%, Holm p 0.61). Items 1, 2 and 8 hold only for the weak
+   (plain LIF, 72%) baseline. Best-val checkpoints again flatter M1+M2 (+0.79 over M2) where the final
+   epoch shows +0.20, the same artifact as item 5.
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -852,6 +861,41 @@ ACC -6.2 (n.s.). Class-IL ACC is 17-18% everywhere (chance 5%, about the last ta
 Reading: slowing learning in busy clusters does not protect earlier tasks; if anything forgetting
 rises. H3 is not supported in this setting. Seed spread is large (task-IL ACC intervals about +-10).
 
+### A10.21 Strong baseline and confirmation 5 (pre-registered, seeds 59-70) -> M2 EQUIVALENT to base on accuracy, cheaper
+
+Strong baseline (chosen on validation only; Part B 2026-11-29): SE-adLIF neurons (learned u and w time
+constants, a/b coupling, SLAYER surrogate, orthogonal recurrent init), hidden 256, lr 0.01, batch 256,
+dropout 0.15, grad clip 1.5, no recurrent gain cap, leaky-integrator softmax readout skipping 10 steps,
+input 700 -> 140 channels by summing spike counts, 4 ms bins, 40 epochs. 107,796 parameters in every arm.
+M2 re-tuned on this network: saturation 4.0 (the most linear tried).
+
+Results (final-epoch weights, 12 seeds each; `python scripts/analyze_phases.py confirm5`):
+
+| arm | test | unseen spk | seen spk | ops | hidden spikes | best-val ckpt test |
+|---|---|---|---|---|---|---|
+| strong base | 90.21 | 88.67 | 98.77 | 7.767M | 20,508 | 90.26 |
+| M2 | 90.53 | 89.16 | 98.14 | 6.616M | 16,337 | 90.80 |
+| M1+M2 | 90.73 | 89.39 | 98.21 | 6.651M | 16,465 | 91.59 |
+
+Pre-registered (Holm over three):
+
+| test | mean | interval | p | Holm p | wins |
+|---|---|---|---|---|---|
+| S1 M2 - base accuracy != 0 | +0.32 | t95 [-0.26, +0.89] | 0.254 | 0.507 | 8/12 |
+| S2 M2 = base within +-1.5 (TOST) | +0.32 | 90% [-0.16, +0.79] | 0.0004 | 0.0013 | - |
+| S3 M1+M2 - M2 ops != 0 | +0.04M (+0.5%) | t95 [-0.11, +0.18] | 0.607 | 0.607 | 7/12 |
+
+Reading (as pre-registered): S2 significant -> the dendrites' accuracy gain vanishes on a competitive
+baseline; the +4.5 to +6 points of A10.9/A10.13 compensated for the weak plain-LIF baseline. S3 not
+significant -> neuromodulation no longer lowers cost on this network.
+
+Secondary (descriptive): M2 - base ops -1.15M (-14.8%, 0/12 seeds where M2 costs more; 20% fewer hidden
+spikes); M1+M2 - base accuracy +0.52 (t95 [-0.04, +1.08], p 0.067); M1+M2 - M2 accuracy +0.20 (n.s.);
+M2 - base on unseen speakers +0.49 (n.s., 9/12). Best-val checkpoints: M2 - base +0.54 (p 0.034), M1+M2
+- M2 +0.79 (p 0.006, 10/12): again the best-val protocol manufactures an M1 benefit the final epoch does
+not show (compare A10.8). Robustness of the saved models: not yet run (the corruption code assumes
+binary input and needs adapting to counts).
+
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
 - Network: 700 -> 256 LIF -> 256 LIF -> 20 leaky readout (2 feed-forward hidden layers), beta 0.95,
@@ -1561,3 +1605,10 @@ lower cost on this network.
 Secondary (descriptive): M12 - B and M12 - M2 accuracy; unseen-speaker accuracy; M2 - B ops; best-val
 checkpoint numbers; robustness of the saved models (deleted / added / jittered spikes).
 Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.
+
+## 2026-11-29: confirmation 5 result -> dendrites equivalent to the strong base on accuracy, 15% cheaper
+
+36/36 runs finished, no failures, configs as specified. S1 not significant (+0.32, Holm p 0.51); S2
+significant (equivalent within +-1.5, Holm p 0.0013); S3 not significant (M1+M2 - M2 ops +0.5%, Holm p
+0.61). Secondary: M2 cuts ops 14.8% vs base (12/12). Full tables in A10.21; headline in A2 item 16.
+Analysis added as `scripts/analyze_phases.py confirm5`.
