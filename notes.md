@@ -1815,3 +1815,42 @@ val_fraction (random split, seed 42: 6525 train / 1631 val).
 Runs (configs/acc_repro.yaml, seeds 101-102, 300 epochs): their recipe with c 0.1; with c 0.4; with
 256 neurons. Reading: best-validation test near 93 -> our implementation is faithful and the gap was
 recipe; well below -> a remaining implementation difference to find.
+
+## 2026-12-01: literature check (state of the art, benchmarks, novelty); sources read verbatim unless noted
+
+State of the art on SHD, clean protocol (no test-set selection):
+- Baronig et al. 2025 (arXiv 2408.07517v3, Table 2): SE-adLIF 1 layer 37.5k 93.18 +- 0.74; 2 layers 0.45M
+  93.79 +- 0.76 (20% random validation split); BHRF 92.7 +- 0.7 (5% split).
+- Meszaros, Knight, Nowotny 2025 (arXiv 2501.07331v3, Nat Commun): 93.24 +- 1.0 (8 runs; 512 recurrent
+  neurons with learned delays; regularisation tuned by leave-one-speaker-out 10-fold CV; early stopping
+  on training accuracy). They note test-set-selected SOTA claims are not clean, and that 93% vs 94-95%
+  have overlapping confidence intervals on the 2264-recording test set.
+Test-selected (optimistic): SE-adLIF 2 layers 95.81, DCLS-Delays 95.07, RadLIF 94.62, cAdLIF 94.19.
+Search results mention 96.26 ("parameter-free attention" for delay SNNs, 2025): not verified.
+=> A clean-protocol result >= 93% would match the clean state of the art.
+
+Cost benchmark: NeuroBench (Yik et al. 2025) metrics (effective synaptic ops split into ACs/MACs,
+activation sparsity, footprint, connection sparsity) are the standard definitions; ours match its
+counter exactly. No standard SHD cost leaderboard found; the papers above report no SHD SynOps in text.
+Robustness benchmark: none standard. Published SHD perturbations: per-spike Gaussian jitter sigma 0-25 ms,
+per-neuron jitter, per-spike deletion (Yu, Sun, Goodman 2025, arXiv 2507.16043v2; values only in figures;
+validation protocol not stated); Poisson spike-noise insertion (Zheng et al. 2024, DH-SNN; figures only);
+channel jitter as training augmentation (Cramer et al.). No numeric values to compare against.
+
+Novelty:
+- Dendrites: Zheng et al. 2024 (DH-SNN, Nat Commun 15:277): dendritic heterogeneity raises SHD to 91.34%
+  (1-layer recurrent, 0.05M) and 92.1% (2-layer feed-forward), vs cited SRNN baselines 81.6-90.4%, and
+  slows degradation under Poisson spike noise. Best of two initialisations reported; no validation set
+  mentioned. DendSN (arXiv 2412.06355v2) has no SHD results. Our result (a saturating dendritic branch
+  gives no accuracy on a strong adaptive baseline, only cost; slightly worse under spike insertion)
+  contrasts with theirs; their dendrites are temporal (branch time constants), ours are amplitude
+  nonlinearities, so this is a different mechanism, not a refutation.
+- Astrocyte gate: AGMP (Front Neurosci 2026, PMC12886396): astrocyte state gates each neuron's learning
+  rate (g = sigmoid(k a + b)) in an online eligibility-trace rule; SHD 80.10%. Gate ablation on SHD
+  reported as negligible (-0.6, from a summary, not verified). Consistent with our M3 null.
+- Neuromodulation as robustness: no SNN paper found linking a surprise-weighted loss to input-noise
+  robustness; ANN reweighting work is about label noise, and one paper reports loss-based reweighting
+  does not help under input corruption (search snippet, not verified). Novel as far as searched; not
+  exhaustive (three-factor / reward-modulated surrogate-gradient work not yet searched).
+- Baseline strength flipping mechanism conclusions in SNNs: no direct prior found.
+Fix in the report: Cramer et al. 2022 is cited at 83.2 +- 1.3 by Baronig et al.; we quote 71.4 (preprint).
