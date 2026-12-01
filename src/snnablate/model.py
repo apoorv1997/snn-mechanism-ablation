@@ -107,6 +107,7 @@ class SNN(nn.Module):
         self.min_steps = int(round(cfg.readout_min_s * 1000 / cfg.dt_ms))
         self.beta, self.readout = cfg.beta, cfg.readout
         self.dropout = nn.Dropout(cfg.dropout) if cfg.dropout > 0 else None
+        self.drop_rec = cfg.dropout_recurrent
         self.m2, self.sat = cfg.m2, cfg.m2_saturation
         if cfg.m2:
             g = torch.Generator().manual_seed(cfg.seed)
@@ -148,14 +149,15 @@ class SNN(nn.Module):
                 spk, mem = self.lif(cur, mem)
             hidden_spikes = hidden_spikes + spk.detach()
             spike_sum = spike_sum + spk.sum()
-            if self.dropout is not None:  # dropped spikes reach neither the readout nor the recurrent layer
-                spk = self.dropout(spk)
+            spk_out = self.dropout(spk) if self.dropout is not None else spk
+            if self.drop_rec:  # dropped spikes reach neither the readout nor the recurrent layer
+                spk = spk_out
             if self.readout == "li_softmax":  # leaky integrator; average its softmax over time
-                out_mem = self.gamma * out_mem + (1 - self.gamma) * self.fc_out(spk)
+                out_mem = self.gamma * out_mem + (1 - self.gamma) * self.fc_out(spk_out)
                 if t >= self.skip:
                     agg = agg + out_mem.softmax(dim=1) * (t < length).unsqueeze(1)
                 continue
-            out_mem = self.beta * out_mem + self.fc_out(spk)
+            out_mem = self.beta * out_mem + self.fc_out(spk_out)
             agg = torch.maximum(agg, out_mem) if self.readout == "max" else agg + out_mem
         if self.readout == "li_softmax":
             # log of the mean class probability: cross-entropy on it is Baronig et al.'s loss

@@ -1,0 +1,15 @@
+# Accuracy push, replication (2026-12-01): Baronig et al.'s single-layer SHD recipe run in our code.
+# Their reported number for this protocol (20% random validation, best-validation epoch): 93.18 +- 0.74.
+# If our code cannot get close with their settings, our implementation still differs somewhere.
+# Recorded: test at the best-validation epoch ("test") and at the final epoch ("test_last").
+# Run with: python -m snnablate.tune --tune configs/acc_repro.yaml --out results/acc_repro --workers 4
+seeds: [101, 102]
+epochs: 300
+search:
+  base:
+    # their SHD_SE_adLIF_small config: 128 neurons, surrogate scale 0.1
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 128, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1}
+    # the paper's Table 7 gives surrogate scale 0.4 for this model
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 128, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.4}
+    # our network size with their recipe
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1}

@@ -19,6 +19,7 @@ class Config:
     dt_ms: float = 10.0
     max_time_s: float = 1.2
     val_speakers: list[int] = field(default_factory=lambda: [3, 10])
+    val_fraction: float = 0.0  # > 0: validation = this random share of training recordings (seed 42), not whole speakers
     input_pool: int = 1        # merge groups of this many neighbouring input channels (700 -> 700 / pool)
     input_counts: bool = False # feed spike counts per time bin instead of 1 if any spike
     # network
@@ -43,6 +44,7 @@ class Config:
     batch_size: int = 128
     lr: float = 1e-3
     dropout: float = 0.0       # share of hidden spikes dropped during training (0 = off)
+    dropout_recurrent: bool = True  # dropped spikes also miss the recurrent input (False: readout only, as Baronig et al.)
     weight_decay: float = 0.0  # decoupled weight decay (AdamW); 0 = plain Adam
     rec_lr_scale: float = 1.0  # learning rate of the recurrent weights = lr * rec_lr_scale
     grad_clip: float = 0.0     # rescale the gradient when its norm exceeds this (0 = off)

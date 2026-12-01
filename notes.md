@@ -1794,3 +1794,24 @@ about 40% of the control's 7.5M: much sparser); valid + sum 83.5 / 89.5; shift +
 epochs 87.1 / 91.7. The reference loss does not transfer to our setup. Valid-steps-only is a close
 call (+0.3 val, +1.0 test): within the noise of 2 seeds x 2 validation speakers.
 screen_table.py now labels each setting by what differs across the screen (it mislabelled setting 0).
+
+## 2026-12-01: accuracy push, replication of the reference recipe (written before the runs)
+
+Literature check (Baronig et al. 2025, arXiv v3 Table 2, read verbatim): with a held-out 20% validation
+split ("SHD*"), SE-adLIF 1 layer (37.5k params) 93.18 +- 0.74, 2 layers (0.45M) 93.79 +- 0.76, BHRF
+(0.1M) 92.7 +- 0.7. Test-selected numbers (optimistic): SE-adLIF 94.59 (1 layer) / 95.81 (2 layers),
+DCLS-Delays 95.07 +- 0.24, RadLIF 94.62, cAdLIF 94.19, ALIF 90.4, LIF 90.27. Their Table 1 cites Cramer
+et al. 2022 at 83.2 +- 1.3 for LIF; our report quotes 71.4 +- 1.9 for the same citation (the arXiv
+preprint's number): to fix in the report.
+
+Our 90.4 (strong base, final epoch) is 2.8 points under their honest single-layer number with 3x the
+parameters, so before tuning further, replicate their recipe in our code. Differences found in their
+code: dropout only on the way to the readout (the recurrent input sees every spike); validation =
+random 20% of training recordings; readout sums per-step softmax only over steps with data, loss =
+cross-entropy on that sum; 128 neurons; surrogate scale 0.1 (config file) vs 0.4 (paper Table 7);
+300 epochs at constant lr, test taken at the best-validation epoch. Their neuron update matches ours
+exactly (models/alif.py SEAdLIF). New options (defaults bit-identical, checked): dropout_recurrent,
+val_fraction (random split, seed 42: 6525 train / 1631 val).
+Runs (configs/acc_repro.yaml, seeds 101-102, 300 epochs): their recipe with c 0.1; with c 0.4; with
+256 neurons. Reading: best-validation test near 93 -> our implementation is faithful and the gap was
+recipe; well below -> a remaining implementation difference to find.

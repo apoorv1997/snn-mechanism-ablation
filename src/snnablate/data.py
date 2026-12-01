@@ -114,10 +114,14 @@ def load_split(data_dir: str | Path, split: str, dt_ms: float, max_time_s: float
 
 
 def make_splits(cfg) -> tuple[SpikeSet, SpikeSet, SpikeSet]:
-    """(train, val, test). Validation = whole speakers held out of the training file."""
+    """(train, val, test). Validation = whole speakers held out of the training file (or a random share)."""
     full = load_split(cfg.data_dir, "train", cfg.dt_ms, cfg.max_time_s, cfg.input_pool, cfg.input_counts)
     test = load_split(cfg.data_dir, "test", cfg.dt_ms, cfg.max_time_s, cfg.input_pool, cfg.input_counts)
-    held = np.isin(full.speakers, cfg.val_speakers)
+    if cfg.val_fraction > 0:  # random recordings, the same for every run (as Baronig et al.)
+        held = np.zeros(len(full.labels), dtype=bool)
+        held[np.random.default_rng(42).permutation(len(held))[:round(cfg.val_fraction * len(held))]] = True
+    else:
+        held = np.isin(full.speakers, cfg.val_speakers)
     return full.subset(np.where(~held)[0]), full.subset(np.where(held)[0]), test
 
 
