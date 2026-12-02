@@ -1854,3 +1854,20 @@ Novelty:
   exhaustive (three-factor / reward-modulated surrogate-gradient work not yet searched).
 - Baseline strength flipping mechanism conclusions in SNNs: no direct prior found.
 Fix in the report: Cramer et al. 2022 is cited at 83.2 +- 1.3 by Baronig et al.; we quote 71.4 (preprint).
+
+## 2026-12-01: replication result (configs/acc_repro.yaml, seeds 101-102, 300 epochs)
+
+Test at the best-validation epoch (their protocol) / at the final epoch; unseen = unseen-speaker share.
+| setting | params | val (tune) | test best-val | test final | unseen | ops |
+| 128, c 0.1 (their config) | 37.5k | 98.3 | 92.54 (92.84, 92.23) | 92.60 | 91.2 | 1.48M |
+| 128, c 0.4 (their Table 7) | 37.5k | 97.9 | 93.44 (92.80, 94.08) | 93.13 | 92.3 | 1.48M |
+| 256, c 0.1 | 107.8k | 99.0 | 93.84 (93.64, 94.04) | 93.29 | 92.7 | 3.11M |
+- 128 neurons, both c: 92.99 vs their 93.18 +- 0.74. Replication succeeded: our implementation is faithful.
+- Validation (tune rule) picks 256 neurons, c 0.1. The random split is near saturation (98-99%), so it
+  separates settings only weakly; differences between settings (0.4-1.3 pp) are within seed noise at
+  2 seeds (one run's test accuracy has a binomial SE of ~0.5 pp on 2264 recordings).
+- 256 neurons: 93.84 (best-val) / 93.29 (final) matches the clean-protocol state of the art
+  (93.18 SE-adLIF 1 layer, 93.24 Meszaros et al.) on 2 seeds. Needs more seeds before it is claimed.
+- Ops 3.1M vs 7.8M for the confirmation-5 baseline: the sum loss and valid-steps readout cut activity.
+- Sum loss reaches ~0 training loss by epoch ~180; one Adam spike (128 c 0.4 s101, epoch 271) recovered.
+No errors in the log.
