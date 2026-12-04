@@ -1,0 +1,26 @@
+# New-baseline factorial (pre-registered 2026-12-04, notes.md Part B): all 8 cells + the M1 placebo
+# with dendrites, on the replicated reference recipe (acc_repro setting 2: 256 neurons, c 0.1, sum loss
+# over valid steps). Fresh seeds 111-120, 150 epochs, final-epoch weights, models saved for robustness.
+# M2 keeps saturation 4.0 (tuned on the previous baseline, not re-tuned).
+# Run with: python -m snnablate.tune --tune configs/factorial_sota.yaml --out results/factorial_sota --workers 4
+seeds: [111, 112, 113, 114, 115, 116, 117, 118, 119, 120]
+epochs: 150
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M1:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M1+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M1+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M2+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M1+M2+M3:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M1P+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}

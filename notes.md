@@ -1871,3 +1871,34 @@ Test at the best-validation epoch (their protocol) / at the final epoch; unseen 
 - Ops 3.1M vs 7.8M for the confirmation-5 baseline: the sum loss and valid-steps readout cut activity.
 - Sum loss reaches ~0 training loss by epoch ~180; one Adam spike (128 c 0.4 s101, epoch 271) recovered.
 No errors in the log.
+
+## 2026-12-04: pre-registration of the new-baseline factorial (written and pushed before any run)
+
+Why: the replication (acc_repro) gives a baseline at the clean state of the art (93.8 / 93.3 on 2
+seeds). The mechanism findings (F1-F4) were made on a 90.4% network; they must be re-tested here.
+configs/factorial_sota.yaml: acc_repro setting 2 for every arm (256 neurons, surrogate c 0.1, sum loss
+over valid steps, dropout on the readout path only, 20% random validation split, lr 0.01 constant);
+M2 saturation 4.0 (tuned on the previous baseline, not re-tuned). Fresh seeds 111-120 (10), 150
+epochs (training loss is ~0 by epoch 50-150 in all acc_repro runs; fixed now, not tuned on results),
+final-epoch weights, models saved. Arms: the 8 factorial cells + M1P+M2. Robustness: the count
+corruptions of the 2026-11-29 method entry, unchanged.
+Smoke test (1 epoch, M1P+M2 and M1+M2+M3, scratch only): settings applied, models saved, robustness
+clean score = test_last.
+Primary metric: test accuracy of the final-epoch weights. Pre-registered tests (alpha 0.05, Holm over six):
+- G1: M3 main effect on clean accuracy equivalent to zero within +-1.5 points (TOST, per-seed effect).
+- G2: M1+M2 - M2 accuracy under 0.5x spike insertion != 0 (paired two-sided t).
+- G3: M1+M2 - M2 accuracy under +-40 ms jitter (10 bins) != 0 (paired two-sided t).
+- G4: M1+M2 - M1P+M2 accuracy under 0.5x spike insertion != 0 (paired two-sided t).
+- G5: M2 - base accuracy under 50% spike deletion != 0 (paired two-sided t).
+- G6: M2 main effect on effective synaptic ops != 0 (paired two-sided t on the per-seed effect).
+Reading: G1-G4 confirmed -> F1-F4 hold at the state of the art, i.e. they do not depend on baseline
+strength. Any of them failing -> that conclusion was specific to the weaker baseline (reported as such).
+G6 -> dendrites' cost saving holds on the new baseline.
+Accuracy headline (descriptive, no test): base mean +- sd and 95% t-interval over 10 seeds, at the
+final epoch and at the best-validation epoch (Baronig et al.'s protocol). Wording rule fixed now: "matches
+the clean state of the art" only if the best-validation mean is >= 92.44 (93.18 minus their sd 0.74);
+"above" is not claimed from these numbers (test-set CIs overlap, as Meszaros et al. note).
+Secondary (descriptive): full factorial table (accuracy, unseen speakers, ops; Holm over 7), M1 - base
+under insertion 0.5x and jitter 40 ms, every corruption level, M2 - base clean (equivalence +-1.5),
+best-val checkpoint numbers for every arm, comparison with the strong factorial (F1-F5).
+Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.
