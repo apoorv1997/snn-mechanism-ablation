@@ -1,6 +1,6 @@
 """Analyses for the strengthening phases (Part A, A10.11 onwards in notes.md).
 
-    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|fstrong|energy|generality|m3tau|h3
+    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|fstrong|fsota|energy|generality|m3tau|h3
 
 Each command reads one results folder written by snnablate.tune (or snnablate.continual) and prints
 markdown tables. Arms are identified by (variant, setting index) from the folder layout
@@ -166,13 +166,17 @@ def robustness5():
                   f"| {(d > 0).sum()}/{len(d)} | {e.mean():+.2f} | [{elo:+.2f}, {ehi:+.2f}] |")
 
 
-def fstrong():
-    """Strong-baseline factorial: pre-registered F1-F5 (notes.md Part B, 2026-11-29)."""
+def factorial_report(out: str, config: str, label: str, extra_tests: bool) -> None:
+    """Factorial with the M1 placebo arm: arm table, pre-registered tests, secondaries, factorial tables.
+
+    label is the test prefix ("F" or "G"); extra_tests adds G6 (M2 main effect on ops) and the
+    base-accuracy headline pre-registered for the new-baseline factorial.
+    """
     from snnablate.analyze import per_seed_effects
-    A = arms("results/factorial_strong", "configs/factorial_strong.yaml")
+    A = arms(out, config)
     runs = [r for rs in A.values() for r in rs.values()]
     rob = {}
-    for p in Path("results/factorial_strong").rglob("robustness/*.json"):
+    for p in Path(out).rglob("robustness/*.json"):
         r = json.loads(p.read_text())
         rob.setdefault(r["variant"], {})[r["seed"]] = r
 
@@ -190,18 +194,29 @@ def fstrong():
 
     pe = per_seed_effects(runs, "acc", split="test_last")
     m3 = np.array([pe[s][("m3",)] for s in sorted(pe)]) * 100
-    f = {"F1 M3 main effect = 0 within +-1.5 (TOST)": (m3, tost(m3, MARGIN)),
-         "F2 M1+M2 - M2, insert 0.5x": (rdiff("M1+M2", "M2", "insertion", "0.5"), None),
-         "F3 M1+M2 - M2, jitter 40 ms": (rdiff("M1+M2", "M2", "jitter", "10"), None),
-         "F4 M1+M2 - M1P+M2, insert 0.5x": (rdiff("M1+M2", "M1P+M2", "insertion", "0.5"), None),
-         "F5 M2 - base, delete 50%": (rdiff("M2", "base", "deletion", "0.5"), None)}
+    L = label
+    f = {f"{L}1 M3 main effect = 0 within +-1.5 (TOST)": (m3, tost(m3, MARGIN)),
+         f"{L}2 M1+M2 - M2, insert 0.5x": (rdiff("M1+M2", "M2", "insertion", "0.5"), None),
+         f"{L}3 M1+M2 - M2, jitter 40 ms": (rdiff("M1+M2", "M2", "jitter", "10"), None),
+         f"{L}4 M1+M2 - M1P+M2, insert 0.5x": (rdiff("M1+M2", "M1P+M2", "insertion", "0.5"), None),
+         f"{L}5 M2 - base, delete 50%": (rdiff("M2", "base", "deletion", "0.5"), None)}
+    if extra_tests:
+        po = per_seed_effects(runs, "eff_synaptic_ops", split="test_last")
+        f[f"{L}6 M2 main effect on ops, M"] = (np.array([po[s][("m2",)] for s in sorted(po)]) / 1e6, None)
     ps = [p if p is not None else stats.ttest_1samp(d, 0).pvalue for d, p in f.values()]
     print("\n| pre-registered test | mean | t95 | p | Holm p | wins |\n|---|---|---|---|---|---|")
     for (name, (d, _)), p, q in zip(f.items(), ps, holm(ps)):
         lo, hi = t_ci(d)
         print(f"| {name} | {d.mean():+.2f} | [{lo:+.2f}, {hi:+.2f}] | {p:.4f} | {q:.4f} | {(d > 0).sum()}/{len(d)} |")
     lo, hi = stats.t.interval(0.90, len(m3) - 1, loc=m3.mean(), scale=stats.sem(m3))
-    print(f"F1 90% CI [{lo:+.2f}, {hi:+.2f}]")
+    print(f"{L}1 90% CI [{lo:+.2f}, {hi:+.2f}]")
+
+    if extra_tests:  # base accuracy against the clean state of the art (93.18 +- 0.74, Baronig et al.)
+        print()
+        for key, name in (("test_last", "final epoch"), ("test", "best-validation epoch")):
+            a = np.array([r[key]["acc"] for r in A[("base", 0)].values()]) * 100
+            lo, hi = t_ci(a)
+            print(f"base accuracy, {name}: {a.mean():.2f} +- {a.std(ddof=1):.2f} (t95 [{lo:.2f}, {hi:.2f}], n {len(a)})")
 
     print("\nSecondary")
     for d, name in ((rdiff("M1P+M2", "M2", "insertion", "0.5"), "M1P+M2 - M2, insert 0.5x"),
@@ -214,12 +229,25 @@ def fstrong():
                     (diff(A[("M1+M2", 0)], A[("M2", 0)]), "M1+M2 - M2 clean"),
                     (diff(A[("M1+M2", 0)], A[("M2", 0)], key="test"), "M1+M2 - M2 best-val ckpt")):
         print(line(name, d))
+    if extra_tests:
+        d = diff(A[("M2", 0)], A[("base", 0)])
+        print(f"M2 - base clean, TOST +-1.5 p {tost(d, MARGIN):.4f}")
     for metric, scale, unit in (("acc", 100, "points"), ("acc_unseen_speakers", 100, "points"),
                                 ("eff_synaptic_ops", 1e-6, "M ops")):
         print(f"\nFactorial, {metric} ({unit}; final epoch; Holm over 7)\n\n| effect | estimate | t95 | p (Holm) |\n|---|---|---|---|")
         for r in factorial_table(runs, metric, split="test_last"):
             print(f"| {r['effect']} | {r['estimate'] * scale:+.2f} | [{r['ci95_t'][0] * scale:+.2f}, "
                   f"{r['ci95_t'][1] * scale:+.2f}] | {r['p_holm']:.4f} |")
+
+
+def fstrong():
+    """Strong-baseline factorial: pre-registered F1-F5 (notes.md Part B, 2026-11-29)."""
+    factorial_report("results/factorial_strong", "configs/factorial_strong.yaml", "F", extra_tests=False)
+
+
+def fsota():
+    """New-baseline factorial: pre-registered G1-G6 and the accuracy headline (notes.md Part B, 2026-12-04)."""
+    factorial_report("results/factorial_sota", "configs/factorial_sota.yaml", "G", extra_tests=True)
 
 
 def energy():
@@ -278,5 +306,5 @@ def h3():
 
 
 if __name__ == "__main__":
-    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "fstrong": fstrong, "energy": energy,
+    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "fstrong": fstrong, "fsota": fsota, "energy": energy,
      "generality": generality, "m3tau": m3tau, "h3": h3}[sys.argv[1]]()
