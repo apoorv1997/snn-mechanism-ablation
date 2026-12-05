@@ -102,6 +102,13 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    the two factorials differ in the whole training recipe (loss, readout, dropout path, validation split,
    epochs, surrogate scale), not only in accuracy, so the change is attributed to the recipe.
 
+20. **One-change loss control (pre-registered, seeds 111-115; A10.24): switching only the loss back
+   brings the old picture back, but no pre-registered test passes Holm.** With the log-mean loss, the
+   new recipe drops to 90.3% and 8.7M ops (old strong base 90.4%, 7.8M), M1+M2 - M2 under insertion is
+   +4.35 (old +4.62; Holm p 0.15) and M1 helps clean accuracy (+1.67, Holm p 0.11). So the loss is the
+   likely cause of both the accuracy gain and the change in mechanism conclusions; 5 seeds are too few to
+   confirm it.
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -1034,6 +1041,41 @@ loss (sum of per-step probabilities vs log mean), readout window, dropout path, 
 epochs (150 vs 40) and surrogate scale, so the change is attributed to the recipe, not to accuracy
 alone. Untested mechanism hypothesis: M1's per-sample weights act on a sum-of-probabilities loss that
 reaches ~0, which may make them distort training rather than focus it.
+
+### A10.24 One-change loss control, seeds 111-115 (pre-registered 2026-12-05) -> L1-L3 not significant after Holm
+
+A10.23's recipe with only readout_loss changed to log_mean; arms base, M1, M2, M1+M2; each run paired
+with its sum-loss twin (same seed). `python scripts/analyze_phases.py loss_control`. Test accuracy (%):
+
+| arm | loss | clean | ops | insert 0.5x | jitter 40 ms | delete 50% |
+|---|---|---|---|---|---|---|
+| base | log_mean | 90.28 | 8.745M | 75.7 | 77.3 | 59.3 |
+| base | sum | 93.25 | 3.062M | 83.9 | 72.2 | 54.2 |
+| M1 | log_mean | 91.95 | 7.997M | 79.4 | 77.0 | 66.9 |
+| M1 | sum | 91.70 | 3.161M | 81.7 | 72.2 | 62.7 |
+| M2 | log_mean | 90.54 | 8.112M | 74.3 | 77.0 | 61.8 |
+| M2 | sum | 92.77 | 2.894M | 81.4 | 73.0 | 68.2 |
+| M1+M2 | log_mean | 92.14 | 7.636M | 78.7 | 80.2 | 68.7 |
+| M1+M2 | sum | 92.08 | 2.843M | 82.3 | 74.2 | 68.1 |
+
+| test | mean | t95 | p | Holm p | wins |
+|---|---|---|---|---|---|
+| L1 log_mean: M1+M2 - M2, insert 0.5x | +4.35 | [-0.74, +9.44] | 0.0768 | 0.1536 | 4/5 |
+| L2 (M1+M2 - M2) log_mean - sum, insert 0.5x | +3.37 | [-7.83, +14.58] | 0.4502 | 0.4502 | 3/5 |
+| L3 log_mean: M1 - base clean | +1.67 | [+0.15, +3.19] | 0.0381 | 0.1144 | 4/5 |
+
+Secondary: log_mean M1+M2 - M2 under jitter +3.24 (p 0.08); the same gap log_mean minus sum under jitter
++1.98 (n.s.); log_mean M1 - base under insertion +3.76 (n.s.); log_mean M2 - base at 50% deletion +2.48
+(n.s.); log_mean M1+M2 - M2 clean +1.60 (5/5, p 0.04); base log_mean - sum clean -2.97 (0/5, p 0.0003).
+
+Reading: no pre-registered test passes Holm, so nothing is confirmed. Descriptively, the loss alone
+reproduces the strong factorial almost number for number: base 90.3 vs 90.4, ops 8.7M vs 7.8M, M1+M2 -
+M2 under insertion +4.35 vs +4.62 and under jitter +3.24 vs +3.76, M1 helping clean accuracy, M2's
+deletion benefit small (+2.5 vs +1.7). The other five recipe differences together change little. So
+the change in conclusions between A10.22 and A10.23 most likely comes from the loss, and the loss is
+also what makes the baseline 3 points better: here "stronger baseline" and "different loss" cannot be
+separated. The sum loss trades jitter robustness (base 72.2 vs 77.3) and the benefit of M1 for clean
+accuracy and 2.9x fewer ops. Confirming L1/L2 would need about 10 more seeds per arm.
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -1991,3 +2033,10 @@ effect may be missed, so a null here is weak evidence.
 Secondary (descriptive): the same comparisons under 40 ms jitter, M1 - base under insertion, M2 - base
 under 50% deletion, M1+M2 - M2 clean, base log_mean - sum clean.
 Analysis: `python scripts/analyze_phases.py loss_control`. Failed runs rerun with the same seed.
+
+## 2026-12-05: one-change loss control result -> L1-L3 not significant after Holm; descriptively the loss explains the change
+
+20/20 runs, 20/20 robustness files (clean = test_last), no errors. L1 +4.35 (Holm p 0.15), L2 +3.37 (Holm
+p 0.45), L3 +1.67 (Holm p 0.11). Descriptively the log-mean loss alone restores the strong factorial's
+accuracy (90.3), ops (8.7M) and M1 pattern; tables in A10.24, headline in A2 item 20. Not confirmed (5
+seeds); claims in the report must say "consistent with", not "shown".
