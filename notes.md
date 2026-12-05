@@ -93,6 +93,15 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    null again (TOST Holm p < 0.001, 90% CI [-0.38, +0.23]). Not confirmed: M2 helping under 50% deletion
    (+1.7, Holm p 0.09).
 
+19. **New-baseline factorial (pre-registered, seeds 111-120; A10.23): on the reference recipe the
+   mechanism story changes.** Base 93.20 +- 0.40 (best-val epoch; 93.40 final), at the clean state of
+   the art (Baronig et al. 93.18 +- 0.74). Neuromodulation's robustness gain does not replicate (G2 -1.8,
+   G3 +0.9, G4 +3.4, all n.s.) and M1 now costs 2.2 points of clean accuracy (Holm p 0.0005). Dendrites
+   become a robustness mechanism: M2 - base +14.0 points at 50% spike deletion (10/10, Holm p <0.0001),
+   at equal clean accuracy (TOST p 0.0009) and -0.27M ops (-8.7%). Astrocyte gate null again. Caveat:
+   the two factorials differ in the whole training recipe (loss, readout, dropout path, validation split,
+   epochs, surrogate scale), not only in accuracy, so the change is attributed to the recipe.
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -977,6 +986,54 @@ efficiency, the neuromodulatory surprise signal buys robustness to noisy input (
 signal, not of reweighting), and the astrocyte gate does nothing. On the weak network (A10.9-A10.20) the
 story was dendrites = accuracy, neuromodulation = efficiency via reweighting; both of those were
 properties of the weak baseline.
+
+### A10.23 New-baseline factorial, seeds 111-120 (pre-registered 2026-12-04) -> G1, G5, G6 CONFIRMED; G2-G4 not
+
+Every arm on the replicated reference recipe (acc_repro setting 2: 256 neurons, c 0.1, sum loss over
+valid steps, readout-only dropout, 20% random validation split), 150 epochs, final-epoch weights; M2
+saturation 4.0 (not re-tuned). `python scripts/analyze_phases.py fsota`. Test accuracy (%), 10 seeds:
+
+| arm | clean | unseen spk | ops | best-val ckpt | insert 0.5x | jitter 40 ms | delete 50% |
+|---|---|---|---|---|---|---|---|
+| base | 93.40 | 92.13 | 3.105M | 93.20 | 83.5 | 71.3 | 55.8 |
+| M1 | 91.59 | 90.27 | 3.159M | 92.35 | 81.7 | 71.7 | 62.5 |
+| M3 | 93.33 | 92.09 | 3.145M | 93.72 | 84.8 | 71.0 | 56.8 |
+| M1+M3 | 90.73 | 89.26 | 3.158M | 92.45 | 78.3 | 70.7 | 62.5 |
+| M2 | 93.14 | 91.86 | 2.919M | 93.14 | 82.6 | 73.0 | 69.8 |
+| M1+M2 | 91.32 | 89.84 | 2.846M | 92.33 | 80.8 | 73.9 | 67.7 |
+| M2+M3 | 93.45 | 92.23 | 2.864M | 93.37 | 84.9 | 73.9 | 66.0 |
+| M1+M2+M3 | 90.79 | 89.24 | 2.873M | 92.29 | 81.0 | 73.5 | 67.4 |
+| M1P+M2 | 88.53 | 87.09 | 2.622M | 91.20 | 77.5 | 70.0 | 63.2 |
+
+Pre-registered (Holm over six):
+
+| test | mean | t95 | p | Holm p | wins |
+|---|---|---|---|---|---|
+| G1 M3 main effect = 0 within +-1.5 (TOST) | -0.29 | [-0.77, +0.19] | 0.0001 | 0.0006 | 3/10 |
+| G2 M1+M2 - M2, insert 0.5x | -1.78 | [-6.23, +2.67] | 0.3886 | 0.7069 | 2/10 |
+| G3 M1+M2 - M2, jitter 40 ms | +0.85 | [-1.11, +2.81] | 0.3535 | 0.7069 | 5/10 |
+| G4 M1+M2 - M1P+M2, insert 0.5x | +3.36 | [-0.87, +7.60] | 0.1061 | 0.3184 | 8/10 |
+| G5 M2 - base, delete 50% | +13.97 | [+10.57, +17.37] | <0.0001 | <0.0001 | 10/10 |
+| G6 M2 main effect on ops, M | -0.27 | [-0.30, -0.23] | <0.0001 | <0.0001 | 10/10 lower |
+
+G1 90% CI [-0.67, +0.10]. Accuracy headline: base 93.40 +- 0.47 final (t95 [93.07, 93.74]), 93.20 +- 0.40
+best-val (t95 [92.91, 93.48]); >= 92.44, so "matches the clean state of the art" per the pre-set rule.
+Secondary: M1P+M2 - M2 -5.14 under insertion (1/10, p 0.003): the placebo hurts. M1+M2 - M1P+M2 +3.86
+under jitter (p 0.049, uncorrected). M1 - base -1.81 under insertion, +0.37 under jitter (n.s.). Clean: M2 -
+base -0.26 (TOST +-1.5 p 0.0009, equivalent); M1+M2 - M2 -1.83 (p 0.03). Factorial, final epoch, Holm
+over 7: accuracy M1 -2.23 (Holm p 0.0005), unseen speakers M1 -2.43 (Holm p 0.001), all else null; ops
+M2 -0.27M (Holm p <0.0001), M1 +0.00, interactions n.s.
+Descriptive: the new base is far more fragile to spike deletion than the old one (55.8 vs 70.5 at 50%);
+every arm with dendrites recovers most of it (66-70).
+
+Reading: on a network at the clean state of the art, dendrites are the mechanism that matters: same
+accuracy, 9% fewer ops, and much better tolerance of missing input spikes. The surprise-weighted loss
+now costs clean accuracy and no longer buys robustness; the astrocyte gate does nothing on either
+baseline. Against A10.22, the M1 and M2 conclusions both changed. Confound: the recipes differ in
+loss (sum of per-step probabilities vs log mean), readout window, dropout path, validation split,
+epochs (150 vs 40) and surrogate scale, so the change is attributed to the recipe, not to accuracy
+alone. Untested mechanism hypothesis: M1's per-sample weights act on a sum-of-probabilities loss that
+reaches ~0, which may make them distort training rather than focus it.
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -1902,3 +1959,13 @@ Secondary (descriptive): full factorial table (accuracy, unseen speakers, ops; H
 under insertion 0.5x and jitter 40 ms, every corruption level, M2 - base clean (equivalence +-1.5),
 best-val checkpoint numbers for every arm, comparison with the strong factorial (F1-F5).
 Failed runs are rerun with the same seed; no run is dropped. No other seeds are pooled into these tests.
+
+## 2026-12-05: new-baseline factorial result -> G1, G5, G6 confirmed; G2-G4 not
+
+90/90 runs, 90/90 robustness files (clean = test_last for all), no errors in either log. Robustness
+scored with the unchanged method. Base 93.20 +- 0.40 best-val / 93.40 +- 0.47 final: matches the clean
+state of the art per the pre-set rule. G1 M3 null (TOST Holm p 0.0006). G2 -1.78, G3 +0.85, G4 +3.36 (all
+n.s.): M1's robustness gain from the strong factorial does not replicate on this recipe; M1 costs -2.23
+clean (Holm p 0.0005). G5 M2 - base at 50% deletion +13.97 (10/10, Holm p <0.0001). G6 M2 ops -0.27M
+(-8.7%). Tables and reading in A10.23; headline in A2 item 19. Sleep: lid closed 15:20-17:26 on
+2026-12-04 (battery), runs paused and resumed. `scripts/analyze_phases.py fsota`.
