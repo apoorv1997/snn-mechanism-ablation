@@ -1969,3 +1969,25 @@ n.s.): M1's robustness gain from the strong factorial does not replicate on this
 clean (Holm p 0.0005). G5 M2 - base at 50% deletion +13.97 (10/10, Holm p <0.0001). G6 M2 ops -0.27M
 (-8.7%). Tables and reading in A10.23; headline in A2 item 19. Sleep: lid closed 15:20-17:26 on
 2026-12-04 (battery), runs paused and resumed. `scripts/analyze_phases.py fsota`.
+
+## 2026-12-05: pre-registration of the one-change loss control (written and pushed before any run)
+
+Why: M1's robustness gain (F2-F4, strong factorial) did not replicate on the new recipe (G2-G4), but
+the two recipes differ in six settings. The loss is the first suspect: M1 reweights each recording's
+loss, and the sum-of-probabilities loss reaches ~0 early, so the weights may act differently on it.
+configs/loss_control.yaml: the new-baseline factorial's settings with one change, readout_loss
+log_mean (the strong factorial's loss) instead of sum. Arms base, M1, M2, M1+M2; seeds 111-115 (the
+same seeds as the sum-loss runs, so each run pairs with its twin); 150 epochs; final-epoch weights;
+robustness with the unchanged count corruptions. Tests (alpha 0.05, Holm over three, paired two-sided t):
+- L1: log_mean, M1+M2 - M2 accuracy under 0.5x spike insertion != 0.
+- L2: (M1+M2 - M2 under 0.5x insertion) with log_mean minus the same with sum, paired by seed, != 0.
+- L3: log_mean, M1 - base clean accuracy != 0.
+Reading: L1 and L2 positive -> the loss explains why M1's robustness gain vanished (it is specific to
+the log-mean loss). L1 and L2 not significant -> the loss does not explain it; one of the other five
+recipe differences (or baseline strength) does, not tested here. L3 negative -> M1's clean cost also
+holds with this loss; not significant -> the clean cost comes from the sum loss.
+Power: 5 seeds; the strong-factorial effect (+4.6, sd ~3) would be detected with ~75% power; a smaller
+effect may be missed, so a null here is weak evidence.
+Secondary (descriptive): the same comparisons under 40 ms jitter, M1 - base under insertion, M2 - base
+under 50% deletion, M1+M2 - M2 clean, base log_mean - sum clean.
+Analysis: `python scripts/analyze_phases.py loss_control`. Failed runs rerun with the same seed.
