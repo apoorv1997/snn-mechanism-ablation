@@ -1,6 +1,6 @@
 """Analyses for the strengthening phases (Part A, A10.11 onwards in notes.md).
 
-    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|fstrong|fsota|loss_control|energy|generality|m3tau|h3
+    python scripts/analyze_phases.py confirm4|confirm5|factorial|m2mech|robustness|robustness5|fstrong|fsota|loss_control|loss_control2|loss_control_pooled|energy|generality|m3tau|h3
 
 Each command reads one results folder written by snnablate.tune (or snnablate.continual) and prints
 markdown tables. Arms are identified by (variant, setting index) from the folder layout
@@ -250,46 +250,57 @@ def fsota():
     factorial_report("results/factorial_sota", "configs/factorial_sota.yaml", "G", extra_tests=True)
 
 
-def loss_control():
-    """One-change control: the new recipe with the log-mean loss (notes.md Part B, 2026-12-05).
+def loss_report(log_outs: list[str], sum_outs: list[str], seeds: list[int], label: str = "L") -> None:
+    """Log-mean loss runs against their sum-loss twins (same seed, same arm).
 
-    Pairs every run with its sum-loss twin in results/factorial_sota (same seed, same arm).
+    Every comparison uses the given seeds that have both runs; the table shows each cell's seed count.
     """
-    def load(out):
+    def load(outs):
         runs, rob = {}, {}
-        for p in Path(out).glob("*/setting0/*.json"):
-            r = json.loads(p.read_text())
-            runs.setdefault(r["variant"], {})[r["seed"]] = r
-        for p in Path(out).glob("*/setting0/robustness/*.json"):
-            r = json.loads(p.read_text())
-            rob.setdefault(r["variant"], {})[r["seed"]] = r
+        for out in outs:
+            for p in Path(out).glob("*/setting0/*.json"):
+                r = json.loads(p.read_text())
+                if r["seed"] in seeds:
+                    runs.setdefault(r["variant"], {})[r["seed"]] = r
+            for p in Path(out).glob("*/setting0/robustness/*.json"):
+                r = json.loads(p.read_text())
+                if r["seed"] in seeds:
+                    rob.setdefault(r["variant"], {})[r["seed"]] = r
         return runs, rob
 
-    log_runs, log_rob = load("results/loss_control")
-    sum_runs, sum_rob = load("results/factorial_sota")
-    seeds = sorted(log_runs["base"])
+    log_runs, log_rob = load(log_outs)
+    sum_runs, sum_rob = load(sum_outs)
 
-    def gap(rob, kind, level):  # M1+M2 - M2 per seed, in points
-        return np.array([rob["M1+M2"][s][kind][level]["acc"] - rob["M2"][s][kind][level]["acc"] for s in seeds]) * 100
+    def acc(r, kind, level):
+        return r["test_last"]["acc"] if kind is None else r[kind][level]["acc"]
 
-    def rdiff(rob, a, b, kind, level):
-        return np.array([rob[a][s][kind][level]["acc"] - rob[b][s][kind][level]["acc"] for s in seeds]) * 100
+    def pair(x, a, y, b, kind=None, level=None):  # x[a] - y[b] per shared seed, in points
+        common = sorted(set(x.get(a, {})) & set(y.get(b, {})))
+        return np.array([acc(x[a][s], kind, level) - acc(y[b][s], kind, level) for s in common]) * 100
 
-    def clean(runs, a, b):
-        return np.array([runs[a][s]["test_last"]["acc"] - runs[b][s]["test_last"]["acc"] for s in seeds]) * 100
+    def gap(runs, rob, kind, level):  # M1+M2 - M2 per seed
+        return pair(rob, "M1+M2", rob, "M2", kind, level)
+
+    def gap_change(kind, level):  # the M1+M2 - M2 gap with log_mean minus with sum, per seed
+        both = sorted(set(log_rob["M1+M2"]) & set(log_rob["M2"]) & set(sum_rob["M1+M2"]) & set(sum_rob["M2"]))
+        g = lambda rob, s: rob["M1+M2"][s][kind][level]["acc"] - rob["M2"][s][kind][level]["acc"]
+        return np.array([g(log_rob, s) - g(sum_rob, s) for s in both]) * 100
 
     print("| arm | loss | clean | ops | insert 0.5x | jitter 40 ms | delete 50% |\n|---|---|---|---|---|---|---|")
     for v in ("base", "M1", "M2", "M1+M2"):
         for name, runs, rob in (("log_mean", log_runs, log_rob), ("sum", sum_runs, sum_rob)):
-            c = lambda k, l: np.mean([rob[v][s][k][l]["acc"] for s in seeds]) * 100
-            acc = np.mean([runs[v][s]["test_last"]["acc"] for s in seeds]) * 100
-            ops = np.mean([runs[v][s]["test_last"]["eff_synaptic_ops"] for s in seeds]) / 1e6
-            print(f"| {v} | {name} | {acc:.2f} | {ops:.3f}M | {c('insertion', '0.5'):.1f} | {c('jitter', '10'):.1f} "
+            have = sorted(rob.get(v, {}))
+            c = lambda k, l: np.mean([rob[v][s][k][l]["acc"] for s in have]) * 100
+            a = np.mean([runs[v][s]["test_last"]["acc"] for s in have]) * 100
+            ops = np.mean([runs[v][s]["test_last"]["eff_synaptic_ops"] for s in have]) / 1e6
+            n = "" if len(have) == len(seeds) else f" (n {len(have)})"
+            print(f"| {v} | {name}{n} | {a:.2f} | {ops:.3f}M | {c('insertion', '0.5'):.1f} | {c('jitter', '10'):.1f} "
                   f"| {c('deletion', '0.5'):.1f} |")
 
-    tests = {"L1 log_mean: M1+M2 - M2, insert 0.5x": gap(log_rob, "insertion", "0.5"),
-             "L2 (M1+M2 - M2) log_mean - sum, insert 0.5x": gap(log_rob, "insertion", "0.5") - gap(sum_rob, "insertion", "0.5"),
-             "L3 log_mean: M1 - base clean": clean(log_runs, "M1", "base")}
+    L = label
+    tests = {f"{L}1 log_mean: M1+M2 - M2, insert 0.5x": gap(log_runs, log_rob, "insertion", "0.5"),
+             f"{L}2 (M1+M2 - M2) log_mean - sum, insert 0.5x": gap_change("insertion", "0.5"),
+             f"{L}3 log_mean: M1 - base clean": pair(log_runs, "M1", log_runs, "base")}
     ps = [stats.ttest_1samp(d, 0).pvalue for d in tests.values()]
     print("\n| pre-registered test | mean | t95 | p | Holm p | wins |\n|---|---|---|---|---|---|")
     for (name, d), p, q in zip(tests.items(), ps, holm(ps)):
@@ -297,14 +308,30 @@ def loss_control():
         print(f"| {name} | {d.mean():+.2f} | [{lo:+.2f}, {hi:+.2f}] | {p:.4f} | {q:.4f} | {(d > 0).sum()}/{len(d)} |")
 
     print("\nSecondary")
-    for d, name in ((gap(log_rob, "jitter", "10"), "log_mean: M1+M2 - M2, jitter 40 ms"),
-                    (gap(log_rob, "jitter", "10") - gap(sum_rob, "jitter", "10"), "(M1+M2 - M2) log_mean - sum, jitter 40 ms"),
-                    (rdiff(log_rob, "M1", "base", "insertion", "0.5"), "log_mean: M1 - base, insert 0.5x"),
-                    (rdiff(log_rob, "M2", "base", "deletion", "0.5"), "log_mean: M2 - base, delete 50%"),
-                    (clean(log_runs, "M1+M2", "M2"), "log_mean: M1+M2 - M2 clean"),
-                    (np.array([log_runs["base"][s]["test_last"]["acc"] - sum_runs["base"][s]["test_last"]["acc"]
-                               for s in seeds]) * 100, "base log_mean - sum clean")):
+    for d, name in ((gap(log_runs, log_rob, "jitter", "10"), "log_mean: M1+M2 - M2, jitter 40 ms"),
+                    (gap_change("jitter", "10"), "(M1+M2 - M2) log_mean - sum, jitter 40 ms"),
+                    (pair(log_rob, "M1", log_rob, "base", "insertion", "0.5"), "log_mean: M1 - base, insert 0.5x"),
+                    (pair(log_rob, "M2", log_rob, "base", "deletion", "0.5"), "log_mean: M2 - base, delete 50%"),
+                    (pair(log_runs, "M1+M2", log_runs, "M2"), "log_mean: M1+M2 - M2 clean"),
+                    (pair(log_runs, "base", sum_runs, "base"), "base log_mean - sum clean")):
         print(line(name, d))
+
+
+def loss_control():
+    """One-change loss control, seeds 111-115 (notes.md Part B, 2026-12-05)."""
+    loss_report(["results/loss_control"], ["results/factorial_sota"], list(range(111, 116)))
+
+
+def loss_control2():
+    """Loss control on 10 fresh seeds 116-125: confirmatory (notes.md Part B, 2026-12-05)."""
+    loss_report(["results/loss_control2"], ["results/factorial_sota", "results/loss_control2_sum"],
+                list(range(116, 126)), label="L'")
+
+
+def loss_control_pooled():
+    """Loss control, all 15 seeds 111-125 (secondary: the first 5 were seen before the extension)."""
+    loss_report(["results/loss_control", "results/loss_control2"],
+                ["results/factorial_sota", "results/loss_control2_sum"], list(range(111, 126)), label="pooled L")
 
 
 def energy():
@@ -363,5 +390,5 @@ def h3():
 
 
 if __name__ == "__main__":
-    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "fstrong": fstrong, "fsota": fsota, "loss_control": loss_control, "energy": energy,
+    {"confirm4": confirm4, "confirm5": confirm5, "factorial": factorial, "m2mech": m2mech, "robustness": robustness, "robustness5": robustness5, "fstrong": fstrong, "fsota": fsota, "loss_control": loss_control, "loss_control2": loss_control2, "loss_control_pooled": loss_control_pooled, "energy": energy,
      "generality": generality, "m3tau": m3tau, "h3": h3}[sys.argv[1]]()

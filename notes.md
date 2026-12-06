@@ -2040,3 +2040,21 @@ Analysis: `python scripts/analyze_phases.py loss_control`. Failed runs rerun wit
 p 0.45), L3 +1.67 (Holm p 0.11). Descriptively the log-mean loss alone restores the strong factorial's
 accuracy (90.3), ops (8.7M) and M1 pattern; tables in A10.24, headline in A2 item 20. Not confirmed (5
 seeds); claims in the report must say "consistent with", not "shown".
+
+## 2026-12-05: pre-registration of the loss control on 10 fresh seeds (written and pushed before any run)
+
+Why: the 5-seed loss control (A10.24) matched the strong factorial descriptively, but L1-L3 missed
+Holm. configs/loss_control2.yaml: identical settings to loss_control.yaml (log-mean loss), arms base,
+M1, M2, M1+M2, fresh seeds 116-125. configs/loss_control2_sum.yaml: sum-loss twins for seeds 121-125,
+arms M2 and M1+M2 only (identical to the new-baseline factorial's settings; seeds 116-120 already
+exist there). 50 runs, 150 epochs, final-epoch weights, robustness with the unchanged corruptions.
+Confirmatory tests on seeds 116-125 only (the first 5 were seen; pooling them would let that peek
+shape the test). Same tests as before, alpha 0.05, Holm over three, paired two-sided t:
+- L'1: log_mean, M1+M2 - M2 accuracy under 0.5x spike insertion != 0.
+- L'2: (M1+M2 - M2 under 0.5x insertion) with log_mean minus with sum, paired by seed, != 0.
+- L'3: log_mean, M1 - base clean accuracy != 0.
+Reading unchanged from the 5-seed entry. Power at 10 seeds for an effect of +4.4 with the 5-seed sd
+(~4.1 for L1): about 80%; L2's sd (~9) is larger, so L'2 may still miss even if the loss is the cause.
+Secondary: the same secondaries; all comparisons pooled over seeds 111-125 (descriptive only).
+Analysis: `python scripts/analyze_phases.py loss_control2` (confirmatory), `loss_control_pooled`
+(secondary). Failed runs rerun with the same seed; no run dropped.

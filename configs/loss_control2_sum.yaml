@@ -1,0 +1,10 @@
+# Sum-loss twins for seeds 121-125 (116-120 already exist in results/factorial_sota): the new-baseline
+# factorial's M2 and M1+M2 arms, unchanged, so test L2 can pair every fresh seed.
+# Run with: python -m snnablate.tune --tune configs/loss_control2_sum.yaml --out results/loss_control2_sum --workers 4
+seeds: [121, 122, 123, 124, 125]
+epochs: 150
+search:
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M1+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: sum, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}

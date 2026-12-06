@@ -1,0 +1,14 @@
+# Loss control, 10 fresh seeds (pre-registered 2026-12-05, notes.md Part B): same as loss_control.yaml
+# (new recipe with the log-mean loss), seeds 116-125. Confirmatory tests use these seeds only.
+# Run with: python -m snnablate.tune --tune configs/loss_control2.yaml --out results/loss_control2 --workers 4
+seeds: [116, 117, 118, 119, 120, 121, 122, 123, 124, 125]
+epochs: 150
+search:
+  base:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: log_mean, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M1:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: log_mean, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true}
+  M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: log_mean, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
+  M1+M2:
+    - {neuron: adlif, readout: li_softmax, readout_skip_steps: 10, readout_loss: log_mean, readout_valid_only: true, rec_max_gain: 0.0, grad_clip: 1.5, dropout: 0.15, dropout_recurrent: false, batch_size: 256, hidden: 256, lr: 0.01, input_pool: 5, input_counts: true, dt_ms: 4.0, val_fraction: 0.2, surrogate_c: 0.1, save_model: true, m2_saturation: 4.0}
