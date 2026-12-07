@@ -109,6 +109,13 @@ Confirmed (pre-registered confirmation 3, seeds 35-46, final-epoch weights; A10.
    likely cause of both the accuracy gain and the change in mechanism conclusions; 5 seeds are too few to
    confirm it.
 
+21. **Loss control on 10 fresh seeds (pre-registered, seeds 116-125; A10.25): CONFIRMED, the loss
+   decides what neuromodulation does.** With the log-mean loss, M1+M2 beats M2 under 0.5x spike
+   insertion by +5.85 (9/10, Holm p 0.005); that gap is +8.26 larger than with the sum loss (9/10, Holm
+   p 0.005); and M1 raises clean accuracy by +1.57 (8/10, Holm p 0.005). The sum loss gives +3 points of
+   clean accuracy and 2.8x fewer ops but removes M1's benefit. Dendrites help under 50% deletion with
+   both losses (+5.6 log-mean, secondary; +14.0 sum, G5), so M2's robustness does not depend on the loss.
+
 ## A2b. Phase map against the proposal timeline (as of 2026-10-13)
 
 | proposal phase | planned | status |
@@ -1076,6 +1083,43 @@ the change in conclusions between A10.22 and A10.23 most likely comes from the l
 also what makes the baseline 3 points better: here "stronger baseline" and "different loss" cannot be
 separated. The sum loss trades jitter robustness (base 72.2 vs 77.3) and the benefit of M1 for clean
 accuracy and 2.9x fewer ops. Confirming L1/L2 would need about 10 more seeds per arm.
+
+### A10.25 Loss control, 10 fresh seeds 116-125 (pre-registered 2026-12-05) -> L'1-L'3 CONFIRMED
+
+Same settings as A10.24 (log-mean loss); sum-loss twins from the new-baseline factorial (116-120) and
+configs/loss_control2_sum.yaml (M2 and M1+M2, 121-125). `python scripts/analyze_phases.py loss_control2`
+(confirmatory), `loss_control_pooled` (seeds 111-125, secondary). Test accuracy (%), seeds 116-125:
+
+| arm | loss | clean | ops | insert 0.5x | jitter 40 ms | delete 50% |
+|---|---|---|---|---|---|---|
+| base | log_mean | 90.60 | 8.738M | 74.2 | 74.8 | 57.7 |
+| base | sum (n 5) | 93.55 | 3.147M | 83.1 | 70.5 | 57.4 |
+| M1 | log_mean | 92.17 | 8.052M | 79.3 | 78.1 | 64.5 |
+| M1 | sum (n 5) | 91.48 | 3.157M | 81.7 | 71.2 | 62.2 |
+| M2 | log_mean | 90.41 | 8.107M | 74.4 | 75.3 | 63.3 |
+| M2 | sum | 93.46 | 2.936M | 83.5 | 73.4 | 69.7 |
+| M1+M2 | log_mean | 91.66 | 7.422M | 80.2 | 78.8 | 66.7 |
+| M1+M2 | sum | 90.81 | 2.853M | 81.1 | 74.3 | 68.0 |
+
+| test | mean | t95 | p | Holm p | wins |
+|---|---|---|---|---|---|
+| L'1 log_mean: M1+M2 - M2, insert 0.5x | +5.85 | [+2.83, +8.88] | 0.0018 | 0.0054 | 9/10 |
+| L'2 (M1+M2 - M2) log_mean - sum, insert 0.5x | +8.26 | [+3.95, +12.56] | 0.0019 | 0.0054 | 9/10 |
+| L'3 log_mean: M1 - base clean | +1.57 | [+0.66, +2.48] | 0.0035 | 0.0054 | 8/10 |
+
+Secondary (seeds 116-125): log_mean M1+M2 - M2 under jitter +3.50 (9/10, p 0.003); the same gap log_mean
+minus sum under jitter +2.58 (p 0.08); log_mean M1 - base under insertion +5.11 (9/10, p 0.004); log_mean
+M2 - base at 50% deletion +5.61 (9/10, p 0.002); log_mean M1+M2 - M2 clean +1.25 (p 0.04); base log_mean -
+sum clean -3.35 (0/5). Pooled 111-125 (descriptive): L1 +5.35 (13/15), L2 +6.63 (12/15), L3 +1.60 (12/15).
+
+Reading: the change in M1's conclusions between A10.22 and A10.23 is caused by the loss. With the
+log-mean loss, the surprise-weighted loss raises clean accuracy and robustness to spike insertion and
+jitter; with the sum-of-probabilities loss (the state-of-the-art recipe) it lowers clean accuracy and
+the robustness gain is gone. The same loss change gives +3 points of clean accuracy and 2.8x fewer ops.
+Dendrites help under heavy spike deletion with either loss (+5.6 / +14.0), so their robustness role
+does not hinge on the loss; their ops saving held on both recipes (A10.22, A10.23). The astrocyte gate
+was null on both. Untested mechanism hypothesis, as in A10.23: the sum loss reaches ~0 early, so M1's
+per-recording weights have nothing left to focus.
 
 ## A11. Pilot (2026-10-04/05; before this repo; its scratch code has since been deleted)
 
@@ -2058,3 +2102,10 @@ Reading unchanged from the 5-seed entry. Power at 10 seeds for an effect of +4.4
 Secondary: the same secondaries; all comparisons pooled over seeds 111-125 (descriptive only).
 Analysis: `python scripts/analyze_phases.py loss_control2` (confirmatory), `loss_control_pooled`
 (secondary). Failed runs rerun with the same seed; no run dropped.
+
+## 2026-12-06/07: loss control on 10 fresh seeds -> L'1-L'3 confirmed
+
+50/50 runs, 50/50 robustness files (clean = test_last), no errors in the three logs. Lid closed
+2026-12-06 01:18-18:30; runs paused and resumed. L'1 +5.85 (Holm p 0.0054, 9/10), L'2 +8.26 (Holm p
+0.0054, 9/10), L'3 +1.57 (Holm p 0.0054, 8/10). The loss is confirmed as what changes M1's effect.
+Tables in A10.25; headline in A2 item 21.
