@@ -1,0 +1,172 @@
+{
+ "variant": "base",
+ "seed": 101,
+ "m1": false,
+ "m2": false,
+ "m3": false,
+ "m1_placebo": false,
+ "m3_placebo": false,
+ "spike_reg": false,
+ "best_epoch": 6,
+ "val": {
+  "acc": 0.7590999338186631,
+  "eff_synaptic_ops": 1334024.125,
+  "dense_ops": 13025280,
+  "hidden_spikes": 4695.56005859375,
+  "activation_sparsity": 0.6942994594573975,
+  "energy_pj": 1200621.625
+ },
+ "test": {
+  "acc": 0.8440812720848057,
+  "eff_synaptic_ops": 1522049.75,
+  "dense_ops": 13025280,
+  "hidden_spikes": 4665.48828125,
+  "activation_sparsity": 0.6962572336196899,
+  "energy_pj": 1369844.75,
+  "acc_seen_speakers": 0.8869565217391304,
+  "acc_unseen_speakers": 0.8363731109953101
+ },
+ "test_last": {
+  "acc": 0.8493816254416962,
+  "eff_synaptic_ops": 1521342.625,
+  "dense_ops": 13025280,
+  "hidden_spikes": 4660.7099609375,
+  "activation_sparsity": 0.6965683698654175,
+  "energy_pj": 1369208.375,
+  "acc_seen_speakers": 0.9043478260869565,
+  "acc_unseen_speakers": 0.839499739447629
+ },
+ "param_count": 109204,
+ "footprint_bytes": 436816,
+ "history": [
+  {
+   "epoch": 1,
+   "train_loss": 2.8345298172209477,
+   "train_acc": 0.1363431151241535,
+   "val_acc": 0.26075446724023826,
+   "grad_norm_median": 0.13493619114160538,
+   "grad_norm_max": 0.2113935351371765,
+   "rec_gain": 7.43356466293335,
+   "seconds": 3.31
+  },
+  {
+   "epoch": 2,
+   "train_loss": 2.127289025867855,
+   "train_acc": 0.4511662904439428,
+   "val_acc": 0.5559232296492389,
+   "grad_norm_median": 0.27280741930007935,
+   "grad_norm_max": 0.3332034647464752,
+   "rec_gain": 14.11383056640625,
+   "seconds": 3.21
+  },
+  {
+   "epoch": 3,
+   "train_loss": 1.3989753167552101,
+   "train_acc": 0.6797592174567344,
+   "val_acc": 0.6366644606221046,
+   "grad_norm_median": 0.24966822564601898,
+   "grad_norm_max": 0.39519202709198,
+   "rec_gain": 18.6603946685791,
+   "seconds": 3.28
+  },
+  {
+   "epoch": 4,
+   "train_loss": 1.010725439312406,
+   "train_acc": 0.7729119638826185,
+   "val_acc": 0.6763732627399074,
+   "grad_norm_median": 0.25627611577510834,
+   "grad_norm_max": 0.3118756115436554,
+   "rec_gain": 21.330663681030273,
+   "seconds": 3.45
+  },
+  {
+   "epoch": 5,
+   "train_loss": 0.7643261886432352,
+   "train_acc": 0.8440933032355155,
+   "val_acc": 0.7385837193911317,
+   "grad_norm_median": 0.210736982524395,
+   "grad_norm_max": 0.29068195819854736,
+   "rec_gain": 22.617027282714844,
+   "seconds": 3.66
+  },
+  {
+   "epoch": 6,
+   "train_loss": 0.6136225827839968,
+   "train_acc": 0.8874341610233258,
+   "val_acc": 0.7590999338186631,
+   "grad_norm_median": 0.1727931797504425,
+   "grad_norm_max": 0.2585217356681824,
+   "rec_gain": 23.27895164489746,
+   "seconds": 3.32
+  },
+  {
+   "epoch": 7,
+   "train_loss": 0.5241128307074151,
+   "train_acc": 0.9164785553047404,
+   "val_acc": 0.7524818001323627,
+   "grad_norm_median": 0.1383138671517372,
+   "grad_norm_max": 0.2139006406068802,
+   "rec_gain": 23.500022888183594,
+   "seconds": 3.22
+  },
+  {
+   "epoch": 8,
+   "train_loss": 0.48493366005996547,
+   "train_acc": 0.9229495861550038,
+   "val_acc": 0.7445400397088021,
+   "grad_norm_median": 0.1628538966178894,
+   "grad_norm_max": 0.24349850416183472,
+   "rec_gain": 23.795753479003906,
+   "seconds": 3.21
+  }
+ ],
+ "config": {
+  "data_dir": "data",
+  "dt_ms": 10.0,
+  "max_time_s": 1.2,
+  "val_speakers": [
+   3,
+   10
+  ],
+  "hidden": 128,
+  "beta": 0.95,
+  "readout": "li_softmax",
+  "neuron": "adlif",
+  "tau_u_ms": [
+   20.0,
+   100.0
+  ],
+  "tau_w_ms": [
+   240.0,
+   1200.0
+  ],
+  "tau_out_ms": 60.0,
+  "adlif_q": 120.0,
+  "readout_skip_steps": 4,
+  "rec_init_scale": 0.1,
+  "rec_max_gain": 0.0,
+  "epochs": 8,
+  "batch_size": 256,
+  "lr": 0.01,
+  "dropout": 0.15,
+  "weight_decay": 0.0,
+  "rec_lr_scale": 1.0,
+  "grad_clip": 1.5,
+  "device": "cpu",
+  "save_model": false,
+  "seed": 101,
+  "m1": false,
+  "m1_placebo": false,
+  "m2": false,
+  "m3": false,
+  "m3_placebo": false,
+  "spike_reg": false,
+  "m2_branch_frac": 0.5,
+  "m2_saturation": 1.0,
+  "m3_cluster_size": 32,
+  "m3_tau_steps": 100,
+  "m3_direction": 1,
+  "m3_gain": 1.0,
+  "spike_reg_strength": 0.7
+ }
+}
